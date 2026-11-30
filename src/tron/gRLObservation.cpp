@@ -1,6 +1,12 @@
 #include "gRLObservation.h"
+#include "eWall.h"
+#include "gCycle.h"
+#include "gWall.h"
+#include "eGrid.h"
+#include "RL_config.h"
 #include <cmath>
 #include <stdexcept>
+#include <valarray>
 
 namespace RLObservation {
 
@@ -54,6 +60,97 @@ namespace RLObservation {
         };
     }
 
+    // Converts engine wall into "WallSegment" format and appends into "Snapshot"
+    static void AppendWholeWall(Snapshot& state, const eWall& wall, Channel channel)
+    {
+        const auto start = wall.EndPoint(0);
+        const auto end = wall.EndPoint(1);
+
+        state.walls.push_back(WallSegment{Point{start.x, start.y}, Point{end.x, end.y}, channel});
+    }
+
+    // Collect arena boundaries. Player trails are handled separately
+    static void CollectBoundary(Snapshot& state, const eWall& wall)
+    {
+        const auto* boundary = dynamic_cast<const gWallRim*>(&wall);
+
+        if(boundary != nullptr)
+        {
+            AppendWholeWall(state, wall, Channel::Boundary);
+        }
+    }
+
+    // Identify the type of channel for a player trail
+    static bool TryGetTrailChannel(const eWall& wall, const gCycle& self, Channel& channel)
+    {
+        const auto* trail = dynamic_cast<const gPlayerWall*>(&wall);
+
+        if(trail==nullptr)
+        {
+            return false;
+        }
+
+        const gCycle* owner = trail -> Cycle();
+
+        if(owner==nullptr)
+        {
+            return false;
+        }
+        else
+        {
+            // Assumes a 1v1 game
+            channel = Channel::OpponentTrail;
+        }
+
+        return true;
+
+    }
+
+    // Temporary results for the synchronous, single-threaded wall query.
+    static std::vector<const eWall*> nearbyWalls;
+
+    static void RememberWall(eWall* wall)
+    {
+        if (wall != nullptr)
+        {
+            nearbyWalls.push_back(wall);
+        }
+    }
+
+
+    // scans for nearby walls and collects their boundaries
+    static void CollectNearbyBoundaries(Snapshot& state, const gCycle& self, double cropWidth, double forwardOffset)
+    {
+        eGrid* grid = self.Grid();
+
+        if(grid==nullptr)
+        {
+            return;
+        }
+
+        const double halfWidth = cropWidth / 2.0;
+
+        // Search from the cycle far enough to include the crop's farthest corner.
+        const double radius = std::hypot(
+            halfWidth,
+            halfWidth + std::abs(forwardOffset)
+        );
+
+        nearbyWalls.clear();
+
+        grid -> ProcessWallsInRange(&RememberWall, self.Position(), radius, self.CurrentFace());
+
+
+        for (const eWall* wall : nearbyWalls)
+        {
+            CollectBoundary(state, *wall);
+        }
+
+        nearbyWalls.clear();
+
+    }
+
+
     Snapshot ReadCycleState(const gCycle& self, const gCycle* opponent)
     {
         Snapshot state{};
@@ -75,6 +172,13 @@ namespace RLObservation {
     
             state.opponentAlive = true;
         }
+
+        CollectNearbyBoundaries(
+            state,
+            self,
+            RLConfig::LOCAL_GRID_WIDTH,
+            RLConfig::LOCAL_GRID_FORWARD_OFFSET
+        );
 
         return state;
     }
