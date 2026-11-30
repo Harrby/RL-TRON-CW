@@ -52,6 +52,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "eLagCompensation.h"
 #include "gArena.h"
 #include "gRLObservation.h"
+#include "gRLScalars.h"
 
 #include "tMath.h"
 #include <stdlib.h>
