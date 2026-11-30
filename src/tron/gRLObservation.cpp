@@ -6,6 +6,7 @@
 #include "RL_config.h"
 #include <cmath>
 #include <stdexcept>
+#include <algorithm>
 #include <valarray>
 
 namespace RLObservation {
@@ -60,6 +61,40 @@ namespace RLObservation {
         };
     }
 
+    // Checks if a line is within a cell i.e., "performs one-dimensional line clipping against an interval"
+    // call twice to check each dimension
+    static bool ClipAxis(double start, double delta, double minimum, double maximum, double& enter, double& exit)
+    {
+        // Parallel to these boundaries: either entirely inside or outside.
+        if (delta == 0.0)
+        {
+            return start >= minimum && start <= maximum;
+        }
+
+        double first = (minimum - start) / delta;
+        double last = (maximum - start) / delta;
+
+        if (first > last)
+        {
+            std::swap(first, last);
+        }
+
+        enter = std::max(enter, first);
+        exit = std::min(exit, last);
+
+        return enter <= exit;
+    }
+
+    // Checks if a trail segment enters a cell (includes contact with cell edges)
+    static bool SegmentTouchesCell(Point start, Point end, int row, int column)
+    {
+        double enter = 0.0;
+        double exit = 0.0;
+
+        return ClipAxis(start.x, end.x-start.x,column, column+1, enter, exit) 
+            && ClipAxis(start.y, end.y-start.y, column, column+1, enter, exit);
+    }
+
     // Converts engine wall into "WallSegment" format and appends into "Snapshot"
     static void AppendWholeWall(Snapshot& state, const eWall& wall, Channel channel)
     {
@@ -96,6 +131,11 @@ namespace RLObservation {
         {
             return false;
         }
+
+        if(owner==&self)
+        {
+            channel = Channel::OwnTrail;
+        }
         else
         {
             // Assumes a 1v1 game
@@ -104,6 +144,26 @@ namespace RLObservation {
 
         return true;
 
+    }
+
+    // collect active trail sections into the snapshot
+    static void CollectTrails(Snapshot& state, const eWall& wall, const gCycle& self, double time)
+    {
+        Channel channel;
+
+        if(!TryGetTrailChannel(wall, self,channel))
+        {
+            return;
+        }
+
+        const auto* trail = dynamic_cast<const gPlayerWall*>(&wall);
+
+        if(!trail -> IsDangerousAnywhere(time))
+        {
+            return;
+        }
+
+        // TODO: Extract the solid sections, preserving holes and expired portions.
     }
 
     // Temporary results for the synchronous, single-threaded wall query.
