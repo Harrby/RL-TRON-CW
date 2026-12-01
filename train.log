@@ -1,0 +1,2 @@
+Trying to start sound. Just restart Armagetron Advanced in case of crash.
+INTERPRETER PATH:src/tron/python/.venv/bin/python src/tron/python/rl_agent.py
