@@ -1,4 +1,4 @@
-import sys
+[pimport sys
 import socket 
 import json
 from inital_Q import DoubleQNetwork
@@ -7,8 +7,9 @@ import time
 from pathlib import Path
 import atexit
 import torch
+import struct
 
-EVALUATE = False
+DEBUG_OBSERVATIONS = True
 
 # An agent that just turns right if it gets close to a wall
 class DumbAgent():
@@ -25,9 +26,35 @@ class DumbAgent():
             return 0
 
 
+MAX_IPC_MESSAGE_BYTES = 1024 * 1024
+
+def recv_exact(sock, length):
+    data = bytearray()
+
+    while len(data) < length:
+        chunk = sock.recv(length - len(data))
+
+        if not chunk:
+            raise ConnectionError("Connection closed during message")
+
+        data.extend(chunk)
+
+    return bytes(data)
+
+def receive_message(sock):
+    # Read the 4-byte message length
+    header = recv_exact(sock, 4)
+    message_length = struct.unpack("!I", header)[0]
+
+    if not 0 < message_length <= MAX_IPC_MESSAGE_BYTES:
+        raise ValueError("Invalid message length")
+
+    # Read the complete JSON/text message
+    message = recv_exact(sock, message_length)
+
+    return message.decode("utf-8")
 
 if __name__ == "__main__":
-    model = DumbAgent()
     # PORT: 9999
     server = socket.socket()
     # Allow reuse of the address after shutdown to make restarting easier
@@ -36,145 +63,203 @@ if __name__ == "__main__":
     server.listen()
 
     #---------- Load in model --------------
-    model = DoubleQNetwork(num_sensors=7)
-    checkpoint_path = (Path(__file__).resolve().parent / "checkpoints" / "double_dqn_7rays.pt")
+    model = DumbAgent()
 
-    model.load(checkpoint_path)
-    if not EVALUATE:
-        atexit.register(model.save, checkpoint_path)
 
-    print("Agent:", type(model).__name__, flush=True)
     transitions = [] ; max_transition_size = 20
-    i=0 
-    pending = None
-
-    episode = 0
-    episode_steps = 0
-    episode_return = 0.0
-    latest_loss = None
-    evaluation_steps = 0
-    report_started = time.perf_counter()
-
-    # no limit for now
-    while True:        
+    # The most recent action, waiting for its next state or the official end-of-episode result.
+    pending_transition = None
+    while True:
         client, addr = server.accept()
         with client: # with client ensures connection closes
-            msg:str = client.recv(4096).decode("utf-8")
-
-            if not msg:
+            try:
+                msg: str = receive_message(client)
+            except (ConnectionError, ValueError) as e:
+                print("IPC receive error:", e, flush=True)
                 continue
-
-            if msg == "hello":
-                client.sendall(b"HELLO RECEIVED")
-                continue
-            if msg == "EXIT": # Kill the process
-                client.sendall("EXIT MESSAGE RECEIVED".encode("utf-8"))
+            if msg == "EXIT":  # Kill the process
+                client.sendall(b"0")
                 break
+            elif msg == "hello":  # Initial connection check
+                client.sendall(b"0")
+                continue
             else:
                 # assume it's a json object
                 try: 
                     obj = json.loads(msg) # load string
                     if obj["mode"] == "GET_ACTION":
-                        if EVALUATE:
-                            with torch.no_grad():
-                                sensors = torch.tensor(obj["sensors"], dtype=torch.float32, device=model.device).unsqueeze(0)
+                        # -----------------------------------------
+                        # 1. Validate the observation
+                        # -----------------------------------------
 
-                                with torch.no_grad():
-                                    q_values = model.online_network(sensors)
-                                    action = q_values.argmax(dim=1).item()
-                                
-                                evaluation_steps += 1
-                                if evaluation_steps % 10 == 0:
-                                    print(
-                                        f"[EVAL] "
-                                        f"sensors={[round(x, 3) for x in obj['sensors']]} "
-                                        f"Q={[round(x, 3) for x in q_values.squeeze(0).cpu().tolist()]} "
-                                        f"action={action}",
-                                        flush=True,
-                                    )
-                        else:
-                                action = model.get_action(obj)
-                        pending = (list(obj["sensors"]), action)
+                        scalars = obj["scalars"]
+                        grid = obj["local_grid"]
+                        shape = obj["local_grid_shape"]
+
+                        if len(scalars) != 12:
+                            raise ValueError(
+                                f"Expected 12 scalars, got {len(scalars)}"
+                            )
+
+                        if shape != [4, 64, 64]:
+                            raise ValueError(
+                                f"Unexpected grid shape: {shape}"
+                            )
+
+                        if len(grid) != 4 * 64 * 64:
+                            raise ValueError(
+                                f"Unexpected grid length: {len(grid)}"
+                            )
+
+                        # -----------------------------------------
+                        # 2. Construct the current state
+                        # -----------------------------------------
+
+                        state = {
+                            "sensors": obj["sensors"],
+                            "scalars": scalars,
+                            "local_grid": grid,
+                            "local_grid_shape": shape,
+                        }
+
+                        # -----------------------------------------
+                        # 3. Complete the previous transition
+                        # -----------------------------------------
+
+                        completed_previous = None
+
+                        if pending_transition is not None:
+
+                            if pending_transition["episode_id"] != obj["episode_id"]:
+                                raise ValueError(
+                                    "New episode started before previous episode ended"
+                                )
+
+                            if obj["step_id"] != pending_transition["step_id"] + 1:
+                                raise ValueError("Unexpected step ID")
+
+                            if not pending_transition["reward_received"]:
+                                raise ValueError("Previous action has no step reward")
+
+                            # The current observation is the result
+                            # of the previous action.
+                            pending_transition["next_state"] = state
+
+                            completed_previous = pending_transition
+                            transitions.append(pending_transition)
+
+                        # -----------------------------------------
+                        # 4. Choose the next action
+                        # -----------------------------------------
+
+                        action = model.get_action(obj)
+
+                        # Store the new action until its next state
+                        # or the official episode result arrives.
+                        pending_transition = {
+                            "state": state,
+                            "action": action,
+                            "reward": 0.0,
+                            "next_state": None,
+                            "done": False,
+                            "truncated": False,
+                            "episode_id": obj["episode_id"],
+                            "step_id": obj["step_id"],
+                            "reward_received": False,
+                        }
+
+                        # -----------------------------------------
+                        # 5. Optional progress logging
+                        # -----------------------------------------
+
+                        if DEBUG_OBSERVATIONS and obj["step_id"] % 25 == 0:
+                            previous_reward = (
+                                f"{completed_previous['reward']:.2f}"
+                                if completed_previous is not None
+                                else "N/A"
+                            )
+
+                            print(
+                                f"Episode {obj['episode_id']} | "
+                                f"Step {obj['step_id']} | "
+                                f"Action {action} | "
+                                f"Speed {scalars[0]:.3f} | "
+                                f"Previous reward {previous_reward} | "
+                                f"Next state linked: "
+                                f"{completed_previous is not None}",
+                                flush=True
+                            )
+
+                        # Return the chosen action to C++
                         client.sendall(str(action).encode("utf-8"))
-                        # print("transitions=", transitions)
-                    elif obj["mode"] == "TRANSITION_REWARD": # This will always be received after a GET_ACTION
-                        if pending is None:
-                            raise RuntimeError("Received a result with no pending action")
-                        sensors, action = pending
-                        observe_started = time.perf_counter()
+                    elif obj["mode"] == "TRANSITION_REWARD":
 
-                        loss = None
-                        if not EVALUATE:
-                            loss = model.observe(sensors, action, obj["reward"], obj["next_sensors"], obj["terminated"])
-                        
-                        if not EVALUATE and model.environment_steps % 1000 == 0:
-                            model.save(checkpoint_path)
+                        if pending_transition is None:
+                            raise ValueError("Step reward without a pending action")
 
-                        observe_ms = (time.perf_counter() - observe_started) * 1000
+                        if (
+                            pending_transition["episode_id"] != obj["episode_id"]
+                            or pending_transition["step_id"] != obj["step_id"]
+                        ):
+                            raise ValueError("Step reward belongs to a different action")
 
-                        if not EVALUATE and model.environment_steps % 100 == 0:
-                            elapsed = time.perf_counter() - report_started
+                        if pending_transition["reward_received"]:
+                            raise ValueError("Duplicate step reward")
 
-                            print(
-                                f"[SPEED] {100 / elapsed:.1f} steps/sec "
-                                f"observe={observe_ms:.1f}ms "
-                                f"device={model.device} "
-                                f"updates={model.learning_updates}",
-                                flush=True,
-                            )
+                        # Add the ordinary step reward.
+                        pending_transition["reward"] += float(obj["reward"])
+                        pending_transition["reward_received"] = True
 
-                            report_started = time.perf_counter()
+                        client.sendall(b"0")  # Acknowledge receipt
 
+                    elif obj["mode"] == "EPISODE_END":
 
+                        if pending_transition is None:
+                            raise ValueError("Episode ended without a pending action")
 
+                        if (
+                            pending_transition["episode_id"] != obj["episode_id"]
+                            or pending_transition["step_id"] != obj["step_id"]
+                        ):
+                            raise ValueError("Terminal reward belongs to a different action")
 
-                        episode_steps += 1
-                        episode_return += float(obj["reward"])
+                        if not obj["done"]:
+                            raise ValueError("EPISODE_END must have done=True")
 
-                        if loss is not None:
-                            latest_loss = loss
-                            if model.learning_updates % 100 == 0:
-                                print(f"[LEARNING] updates={model.learning_updates} " f"memory={len(model.memory)} loss={loss:.5f}", flush=True)
+                        # ADD the official win/loss reward to the ordinary step reward received earlier.
+                        pending_transition["reward"] += float(obj["reward"])
+                        pending_transition["done"] = True
+                        pending_transition["truncated"] = obj.get("truncated", False)
+                        pending_transition["outcome"] = obj.get("outcome", "unknown")
 
+                        # No next observation is required for a terminal state. DQN must not bootstrap from this transition.
+                        pending_transition["next_state"] = None
 
-                        if obj["terminated"]:
-                            episode += 1
-                            loss_text = (
-                                "evaluation" if EVALUATE
-                                else "warming up" if latest_loss is None
-                                else f"{latest_loss:.5f}"
-                            )
-                            display_epsilon = 0.0 if EVALUATE else model.epsilon()
+                        # The final transition is now complete
+                        transitions.append(pending_transition)
 
-                            print(
-                                f"[EPISODE {episode}] "
-                                f"steps={episode_steps} "
-                                f"return={episode_return:.3f} "
-                                f"epsilon={display_epsilon:.3f} "
-                                f"updates={model.learning_updates} "
-                                f"latest_loss={loss_text}",
-                                flush=True,
-                            )
+                        print(
+                            f"Episode {pending_transition['episode_id']} ended "
+                            f"| outcome={pending_transition['outcome']} "
+                            f"| total final reward={pending_transition['reward']:.3f} "
+                            f"| truncated={pending_transition['truncated']}",
+                            flush=True
+                        )
 
-                            episode_steps = 0
-                            episode_return = 0.0
+                        pending_transition = None
 
-                        pending = None
+                        client.sendall(b"0")  # Acknowledge receipt
 
-                        client.sendall(b"ACK")
                     else:
                         client.send("MESSAGE RECEIVED".encode("utf-8"))
                 except Exception as e:
-                    print(f"Error. Received message: {msg!r}", flush=True)
-                    traceback.print_exc()
-                    
-                # print("Python process failed to parse json")
+                    print("Error", e)
+                    # print("Python process failed to parse json")
 
-        # Keep the transition sizes limited
-        if i > max_transition_size:
-            transitions = transitions[-1:]
-            i=0
-        i+=1
+        # Keep only the latest completed transitions for debugging.
+        if len(transitions) > max_transition_size:
+            transitions = transitions[-max_transition_size:]
+
     server.close()
     print("Python server closed", flush=True)
 

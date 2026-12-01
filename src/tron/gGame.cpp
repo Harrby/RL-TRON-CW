@@ -27,6 +27,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // #include "gCycleMovement.h"
 #include "thirdparty/nlohmann/json.hpp"
 #include "RL_config.h"
+#include "gRLScalars.h"
+#include "gRLObservation.h"
 #include "gStuff.h"
 #include "eSound.h"
 #include "eGrid.h"
@@ -86,6 +88,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <fstream>
 #include <ctype.h>
 #include <time.h>
+#include <cstdint>
 
 #include "nSocket.h"
 
@@ -3728,6 +3731,62 @@ static int sg_timestepMaxCount = 10;
 static tSettingItem<int> sg_timestepMaxCountConf( "TIMESTEP_MAX_COUNT", sg_timestepMaxCount );
 
 
+// ------------------------------------------
+// RL episode tracking
+// Shared by Timestep() and Analysis().
+// ------------------------------------------
+
+static std::uint64_t rlEpisodeId = 0;
+static std::uint64_t rlNextStepId = 0;
+static std::uint64_t rlLastStepId = 0;
+
+static unsigned short rlCycleId = 0;
+static int rlRound = -1;
+static const gGame* rlTrackedGame = nullptr;
+static bool rlEpisodeActive = false;
+
+// The controlled player's team.
+// Used to compare against the official round winner.
+static eTeam* rlAgentTeam = nullptr;
+
+// Prevent another episode starting in a completed round.
+static int rlFinishedRound = -1;
+static const gGame* rlFinishedGame = nullptr;
+
+static void RLFinishEpisode(
+    const gGame* game,
+    int round,
+    float reward,
+    const char* outcome,
+    bool truncated)
+{
+    // Only finish the currently tracked episode.
+    if (!rlEpisodeActive ||
+        rlTrackedGame != game ||
+        rlRound != round)
+    {
+        return;
+    }
+
+    json msg;
+    msg["mode"] = "EPISODE_END";
+    msg["episode_id"] = rlEpisodeId;
+    msg["step_id"] = rlLastStepId;
+    msg["reward"] = reward;
+    msg["done"] = true;
+    msg["truncated"] = truncated;
+    msg["outcome"] = outcome;
+
+    const std::string msgStr = msg.dump();
+    send_message(msgStr.c_str());
+
+    // Prevent another terminal message or episode
+    // from being created during this round.
+    rlEpisodeActive = false;
+    rlFinishedRound = round;
+    rlFinishedGame = game;
+    rlAgentTeam = nullptr;
+}
 
 void gGame::Timestep(REAL time,bool cam){
 #ifdef DEBUG
@@ -3746,6 +3805,12 @@ void gGame::Timestep(REAL time,bool cam){
     REAL dt = time - lastTimeTimestep;
     if ( dt < 0 )
         return;
+    // Close an old episode if the game or round has changed without an official terminal result.
+    if (rlEpisodeActive &&
+        (rlTrackedGame != this || rlRound != rounds))
+    {
+        RLFinishEpisode(rlTrackedGame, rlRound, 0.0f, "interrupted", true);
+    }
     REAL lt = lastTimeTimestep;
 
     // determine the number of bits
@@ -3758,17 +3823,76 @@ void gGame::Timestep(REAL time,bool cam){
     }
 
     // chop
-    
+
     // Get the player
-    REAL transitionRate = RLConfig::TRANSITION_RATE; // 0.5 transitions per second
+    REAL transitionRate = RLConfig::TRANSITION_RATE; // Target decisions per simulation second
     ePlayer *player = ePlayer::PlayerConfig(0);
     // std::cout << "TIMESTEP:" << time   << " " <<  floor(time) - floor(lastTimeTimestep) << std::endl;
     
     // Only perform a transition every so often so to not fry the computer when large models used.
     // Just set this condition to TRUE if you want to do it every update and weep.
     if (floor(time*transitionRate) - floor(lastTimeTimestep*transitionRate)) {
-        gCycle *cycle = dynamic_cast<gCycle *>(player->netPlayer->Object());
-        if (player && player->netPlayer && cycle) {
+        gCycle* cycle = nullptr;
+
+        if (player && player->netPlayer)
+        {
+            cycle = dynamic_cast<gCycle*>(
+                player->netPlayer->Object()
+            );
+        }
+
+        // Check whether the controlled player still has a living enemy team to compete against.
+        eTeam* ownTeam = nullptr;
+        bool enemyAlive = false;
+
+        if (player && player->netPlayer)
+        {
+            ownTeam = player->netPlayer->CurrentTeam();
+        }
+
+        if (ownTeam)
+        {
+            for (int i = 0; i < eTeam::teams.Len(); ++i)
+            {
+                eTeam* team = eTeam::teams[i];
+
+                if (team && eTeam::Enemies(ownTeam, team) && team->Alive())
+                {
+                    enemyAlive = true;
+                    break;
+                }
+            }
+        }
+
+        const bool alreadyFinishedThisRound = 
+            rlFinishedGame == this &&
+            rlFinishedRound == rounds;
+
+        if (state == GS_PLAY &&
+            stateNext == GS_PLAY &&
+            cycle &&
+            cycle->Alive() &&
+            enemyAlive &&
+            !alreadyFinishedThisRound)
+        {
+            // Start a new RL episode whenever the controlled
+            // cycle or round changes, or the last episode ended.
+            if (!rlEpisodeActive ||
+                rlCycleId != cycle->ID() ||
+                rlRound != rounds ||
+                rlTrackedGame != this)
+            {
+                ++rlEpisodeId;
+                rlNextStepId = 0;
+                rlCycleId = cycle->ID();
+                rlRound = rounds;
+                rlTrackedGame = this;
+                rlEpisodeActive = true;
+                rlAgentTeam = ownTeam;
+            }
+
+            rlLastStepId = rlNextStepId++;
+
             // std::cout << "BEFORE:" << cycle->Position().x << ", " << cycle->Position().y << std::endl;
             //--------------------------------------//
             //       Get an action from python      //
@@ -3776,10 +3900,66 @@ void gGame::Timestep(REAL time,bool cam){
             // 1) Get the current state
             std::vector<float> sensorValues = cycle->getSensorValues();
 
+            // Find the first living opponent
+            // (currently assuming a two-player game)
+            const gCycle* opponent = nullptr;
+
+            if (cycle->Grid())
+            {
+                const auto& objects = cycle->Grid()->GameObjects();
+
+                for (int i = 0; i < objects.Len(); ++i)
+                {
+                    const gCycle* candidate = dynamic_cast<const gCycle*>(objects(i));
+
+                    if (candidate && candidate != cycle && candidate->Alive())
+                    {
+                        opponent = candidate;
+                        break;
+                    }
+                }
+            }
+
+            // Extract the 12 scalar features
+            const auto scalars = RLScalars::BuildScalars(*cycle, opponent);
+
+            // Generate the local 64x64 observation grid
+            // Reuse the opponent identified above
+            const auto snapshot = RLObservation::ReadCycleState(*cycle, opponent);
+
+            const auto localGrid =
+                RLObservation::BuildLocalGrid(
+                    snapshot,
+                    RLConfig::LOCAL_GRID_WIDTH,
+                    RLConfig::LOCAL_GRID_FORWARD_OFFSET
+                );
+
+            std::vector<float> scalarValues(
+                scalars.begin(),
+                scalars.end()
+            );
+
             // Convert to json
             json msg;
             msg["mode"] = "GET_ACTION";
+            msg["episode_id"] = rlEpisodeId;
+            msg["step_id"] = rlLastStepId;
             msg["sensors"] = sensorValues;
+            msg["scalars"] = scalarValues;
+            
+            // Tell Python the dimensions of the grid
+            msg["local_grid_shape"] = {
+                RLObservation::CHANNEL_COUNT,
+                RLObservation::GRID_SIZE,
+                RLObservation::GRID_SIZE
+            };
+
+            // Convert the flat uint8_t grid into JSON integers
+            msg["local_grid"] = std::vector<int>(
+                localGrid.begin(),
+                localGrid.end()
+            );
+
             std::string msgStr = msg.dump();
 
 
@@ -3802,32 +3982,38 @@ void gGame::Timestep(REAL time,bool cam){
             }
 
             
-            
-            //------------------------------------------
+            // ------------------------------------------
+            // Record the fixed reward for taking this action.
+            // Send it before advancing the simulation so an
+            // official EPISODE_END cannot arrive first.
+            // ------------------------------------------
+
+            json rewardMsg;
+            rewardMsg["mode"] = "TRANSITION_REWARD";
+            rewardMsg["episode_id"] = rlEpisodeId;
+            rewardMsg["step_id"] = rlLastStepId;
+            rewardMsg["reward"] = RLConfig::STEP_REWARD;
+            rewardMsg["done"] = false;
+            rewardMsg["truncated"] = false;
+
+            const std::string rewardStr = rewardMsg.dump();
+            send_message(rewardStr.c_str());
+
             // Make the transition
             for(int i=1;i<=number_of_steps;i++) {
                 REAL stepTime = lt + i * dt/number_of_steps;
                 s_Timestep(grid, stepTime, cam);
             }
 
-
-            // cycle might've been deleted at this point
-            if (cycle) {
-                // Get reward (reward= 1 if the agent is alive after the transition, -10 if not)
-                bool isAlive = cycle->Alive();
-                float reward = isAlive ? 1. : -10.;
-
-                json msg;
-                msg["mode"] = "TRANSITION_REWARD";
-                msg["reward"] = reward;
-                std::string msgStr = msg.dump();
-                send_message(msgStr.c_str());
-                // std::cout << "Reward=" << reward << std::endl;
-                // send_message(  )
+        } else {
+            // No controlled living cycle: advance the game normally.
+            for (int i = 1; i <= number_of_steps; ++i) {
+                REAL stepTime = lt + i * dt / number_of_steps;
+                s_Timestep(grid, stepTime, cam);
             }
         }
 
-    }else {
+    } else {
         for(int i=1;i<=number_of_steps;i++)
         {
             REAL stepTime = lt + i * dt/number_of_steps;
@@ -4195,6 +4381,25 @@ void gGame::Analysis(REAL time){
                         sg_roundWinnerWriter << ePlayerNetID::FilterName( eTeam::teams[winner-1]->Name() );
                         eTeam::WritePlayers( sg_roundWinnerWriter, eTeam::teams[winner-1] );
                         sg_roundWinnerWriter.write();
+
+                        // ------------------------------------------
+                        // RL: Record the official round winner
+                        // ------------------------------------------
+
+                        eTeam* winningTeam = eTeam::teams[winner - 1];
+
+                        if (rlEpisodeActive && rlAgentTeam)
+                        {
+                            const bool agentWon = winningTeam == rlAgentTeam;
+
+                            RLFinishEpisode(
+                                this,
+                                rounds,
+                                agentWon ? 10.0f : -10.0f,
+                                agentWon ? "win" : "loss",
+                                false
+                            );
+                        }
                     }
                 }
                 check_hs();
@@ -4350,6 +4555,18 @@ void gGame::Analysis(REAL time){
            )
         {
             gPlatformEvents::RoundEnded( rounds );
+
+            // If no official winner was reported, finish any remaining RL episode.
+            if (teams_alive == 0)
+            {
+                RLFinishEpisode(this, rounds, 0.0f, "draw", false);
+            }
+            else
+            {
+                RLFinishEpisode(this, rounds, 0.0f, "interrupted", true
+                );
+            }
+
             rounds++;
             SetState(GS_PLAY,GS_DELETE_OBJECTS);
         }
@@ -4372,6 +4589,16 @@ void gGame::StartNewMatch(){
 }
 
 void gGame::StartNewMatchNow(){
+    // Close any unfinished RL episode when a match resets.
+    if (rlEpisodeActive && rlTrackedGame == this)
+    {
+        RLFinishEpisode(this, rlRound, 0.0f, "interrupted", true);
+    }
+
+    // Round numbers are reused in a new match.
+    rlFinishedRound = -1;
+    rlFinishedGame = nullptr;
+
     rounds=0;
     warning=0;
     startTime=tSysTimeFloat()-10;
