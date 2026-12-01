@@ -258,6 +258,12 @@ public:
     gCycle *Cycle() const {return this->cycle_;}
     gCycleMovement *CycleMovement() const;
 
+    // RL_EDIT:Read trail section boundaries without modifying them.
+    const tArray<gPlayerWallCoord>& Coordinates() const
+    {
+        return coords_;
+    }
+
     bool Preliminary()const{return preliminary;}
     bool InGrid()const{return inGrid;}
 

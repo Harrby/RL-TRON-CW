@@ -89,10 +89,10 @@ namespace RLObservation {
     static bool SegmentTouchesCell(Point start, Point end, int row, int column)
     {
         double enter = 0.0;
-        double exit = 0.0;
+        double exit = 1.0;
 
         return ClipAxis(start.x, end.x-start.x,column, column+1, enter, exit) 
-            && ClipAxis(start.y, end.y-start.y, column, column+1, enter, exit);
+            && ClipAxis(start.y, end.y-start.y, row, row+1, enter, exit);
     }
 
     // Converts engine wall into "WallSegment" format and appends into "Snapshot"
@@ -102,6 +102,29 @@ namespace RLObservation {
         const auto end = wall.EndPoint(1);
 
         state.walls.push_back(WallSegment{Point{start.x, start.y}, Point{end.x, end.y}, channel});
+    }
+
+    // Append a solid subsection of a wall.
+    // startFraction and endFraction are measured along this wall, from 0 to 1.
+    static void AppendWallSection(Snapshot& state, const eWall& wall, double startFraction, double endFraction, Channel channel)
+    {
+        if (startFraction >= endFraction)
+        {
+            return;
+        }
+
+        const auto start = wall.EndPoint(0);
+        const auto end = wall.EndPoint(1);
+
+        const double dx = end.x - start.x;
+        const double dy = end.y - start.y;
+
+        state.walls.push_back(WallSegment{
+            Point{start.x + startFraction * dx, start.y + startFraction * dy},
+            Point{start.x + endFraction * dx, start.y + endFraction * dy},
+            channel
+        });
+
     }
 
     // Collect arena boundaries. Player trails are handled separately
@@ -163,7 +186,34 @@ namespace RLObservation {
             return;
         }
 
-        // TODO: Extract the solid sections, preserving holes and expired portions.
+        const auto* netWall = trail -> NetWall();
+
+        if(netWall==nullptr)
+        {
+            return;
+        }
+
+        const auto& coords = netWall -> Coordinates();
+
+        // Fractions along this particular trail section
+        std::vector<double> cuts{0.0, 1.0};
+
+        for (int i = 0; i < coords.Len(); i++)
+        {
+            const double fraction = trail-> Alpha(coords(i).Pos);
+
+            if (fraction > 0.0 && fraction < 1.0)
+            {
+                cuts.push_back(fraction);
+            }
+        }
+
+        
+
+        // Remove duplicates and sort
+        std::sort(cuts.begin(), cuts.end());
+        cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+        
     }
 
     // Temporary results for the synchronous, single-threaded wall query.
@@ -254,6 +304,29 @@ namespace RLObservation {
         Grid grid{};
 
         const Point forward = NormaliseHeading(state.selfHeading);
+
+        for (const WallSegment& wall : state.walls)
+        {
+            const Point localStart = WorldToLocal(wall.start, state.selfPosition, forward);
+            const Point localEnd = WorldToLocal(wall.end, state.selfPosition, forward);
+
+            const Point gridStart = LocalToGrid(localStart, cropWidth, forwardOffset);
+            const Point gridEnd = LocalToGrid(localEnd, cropWidth, forwardOffset);
+
+            const int channelIndex = static_cast<int>(wall.channel);
+
+            for (int row =0; row<GRID_SIZE; row++)
+            {
+                for (int column =0; column<GRID_SIZE; column++)
+                {
+                    if (SegmentTouchesCell(gridStart, gridEnd, row, column))
+                    {
+                        const int index = channelIndex * GRID_SIZE * GRID_SIZE + row * GRID_SIZE + column;
+                        grid[index] = 1;
+                    }
+                }
+            }
+        }
 
         if (state.opponentAlive)
         {
