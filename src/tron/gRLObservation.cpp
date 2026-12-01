@@ -208,11 +208,67 @@ namespace RLObservation {
             }
         }
 
-        
+
+        // Split at the oldest point still allowed by the trail-length limit.
+        const gCycle* owner = trail->Cycle();
+
+        if (owner != nullptr && gCycle::WallsLength() > 0)
+        {
+            double distanceAtTime = owner->GetDistance();
+
+            if (owner->Alive())
+            {
+                const double elapsed = time - owner->LastTime();
+                distanceAtTime += owner->WallEndSpeed() * elapsed;
+            }
+
+            const double oldestDistance =
+                distanceAtTime - owner->ThisWallsLength();
+
+            const double fraction = trail->Alpha(oldestDistance);
+
+            if (fraction > 0.0 && fraction < 1.0)
+            {
+                cuts.push_back(fraction);
+            }
+        }
+
+        // Split at the cycle's position at the requested observation time.
+        if (owner != nullptr)
+        {
+            double newestDistance = owner->GetDistance();
+            const double elapsed = time - owner->LastTime();
+
+            if (owner->Alive() && elapsed > 0.0)
+            {
+                newestDistance +=  owner->Speed() * owner->GetRubberSpeedFactor() * elapsed;
+
+            }
+
+            const double fraction = trail->Alpha(newestDistance);
+
+            if (fraction > 0.0 && fraction < 1.0)
+            {
+                cuts.push_back(fraction);
+            }
+        }
 
         // Remove duplicates and sort
         std::sort(cuts.begin(), cuts.end());
         cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+
+        // Check each interval between consecutive split points.
+        for (std::size_t i = 0; i+1 < cuts.size(); ++i)
+        {
+            const double startFraction = cuts[i];
+            const double endFraction = cuts[i+1];
+            const double midpointFraction = (startFraction + endFraction) / 2.0;
+
+            if (trail->IsDangerous(midpointFraction, time))
+            {
+                AppendWallSection(state, wall, startFraction, endFraction, channel);
+            }
+        }
         
     }
 
@@ -251,9 +307,12 @@ namespace RLObservation {
         grid -> ProcessWallsInRange(&RememberWall, self.Position(), radius, self.CurrentFace());
 
 
+        const double observationTime = self.LastTime();
+
         for (const eWall* wall : nearbyWalls)
         {
             CollectBoundary(state, *wall);
+            CollectTrails(state, *wall, self, observationTime);
         }
 
         nearbyWalls.clear();

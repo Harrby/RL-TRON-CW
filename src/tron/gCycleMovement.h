@@ -251,6 +251,12 @@ public:
 
     REAL GetMaxSpaceAhead( REAL maxReport ) const; //< Returns the current maximal space ahead
 
+    // Read the movement slowdown caused by rubber.
+    // RL_EDIT: Added this accessor.
+    REAL GetRubberSpeedFactor() const
+    {
+        return rubberSpeedFactor;
+    }
     inline REAL GetDistance( void ) const;  //!< Gets the distance traveled so far
     inline gCycleMovement const & GetDistance( REAL & distance ) const; //!< Gets the distance traveled so far
     inline REAL GetRubber( void ) const;    //!< Gets the amount rubber used up by the cycle
