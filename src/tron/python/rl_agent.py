@@ -1,4 +1,4 @@
-[pimport sys
+import sys
 import socket 
 import json
 from inital_Q import DoubleQNetwork
