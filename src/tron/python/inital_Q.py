@@ -61,7 +61,7 @@ class DoubleQNetwork:
         exploring = random.random() < self.epsilon()
 
         if exploring:
-             action = random.choices(range(self.num_actions), weights=[0.96, 0.02, 0.02])[0]
+             action = random.choices(range(self.num_actions), weights=[0.90, 0.05, 0.05])[0]
         else:
             sensors = torch.tensor(
                 state["sensors"],

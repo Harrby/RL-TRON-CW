@@ -11,8 +11,8 @@ from agents import DummyAgent, DoubleDQNAgent
 from pathlib import Path
 
 
-AGENT_TYPE = "dummy"  # "dummy" or "double_dqn" atm
-EVALUATE = True
+AGENT_TYPE = "double_dqn"  # "dummy" or "double_dqn" atm
+EVALUATE = False
 DEBUG_OBSERVATIONS = True
 
 # An agent that just turns right if it gets close to a wall
@@ -244,17 +244,6 @@ if __name__ == "__main__":
                                 f"{completed_previous['reward']:.2f}"
                                 if completed_previous is not None
                                 else "N/A"
-                            )
-
-                            print(
-                                f"Episode {obj['episode_id']} | "
-                                f"Step {obj['step_id']} | "
-                                f"Action {action} | "
-                                f"Speed {scalars[0]:.3f} | "
-                                f"Previous reward {previous_reward} | "
-                                f"Next state linked: "
-                                f"{completed_previous is not None}",
-                                flush=True
                             )
 
                         # Return the chosen action to C++
