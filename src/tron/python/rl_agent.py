@@ -246,17 +246,6 @@ if __name__ == "__main__":
                                 else "N/A"
                             )
 
-                            print(
-                                f"Episode {obj['episode_id']} | "
-                                f"Step {obj['step_id']} | "
-                                f"Action {action} | "
-                                f"Speed {scalars[0]:.3f} | "
-                                f"Previous reward {previous_reward} | "
-                                f"Next state linked: "
-                                f"{completed_previous is not None}",
-                                flush=True
-                            )
-
                         # Return the chosen action to C++
                         client.sendall(str(action).encode("utf-8"))
                     elif obj["mode"] == "TRANSITION_REWARD":
