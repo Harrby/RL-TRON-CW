@@ -51,6 +51,22 @@ using Grid = std::array<
 
 Grid BuildLocalGrid(const Snapshot& state, double cropWidth, double forwardOffset);
 
+constexpr int GLOBAL_GRID_SIZE = 32;
+constexpr int GLOBAL_CHANNEL_COUNT = 5;
+
+enum class GlobalChannel {
+    Boundary = 0,
+    OwnTrail = 1,
+    OpponentTrail = 2,
+    SelfPosition = 3,
+    OpponentPosition = 4
+};
+
+using GlobalGrid = std::array<
+    std::uint8_t,
+    GLOBAL_CHANNEL_COUNT * GLOBAL_GRID_SIZE * GLOBAL_GRID_SIZE
+>;
+
 }
 
 #endif

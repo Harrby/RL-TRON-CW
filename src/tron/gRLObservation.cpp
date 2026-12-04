@@ -1,6 +1,13 @@
 #include "gRLObservation.h"
+#include "eWall.h"
+#include "gCycle.h"
+#include "gWall.h"
+#include "eGrid.h"
+#include "RL_config.h"
 #include <cmath>
 #include <stdexcept>
+#include <algorithm>
+#include <valarray>
 
 namespace RLObservation {
 
@@ -54,6 +61,265 @@ namespace RLObservation {
         };
     }
 
+    // Checks if a line is within a cell i.e., "performs one-dimensional line clipping against an interval"
+    // call twice to check each dimension
+    static bool ClipAxis(double start, double delta, double minimum, double maximum, double& enter, double& exit)
+    {
+        // Parallel to these boundaries: either entirely inside or outside.
+        if (delta == 0.0)
+        {
+            return start >= minimum && start <= maximum;
+        }
+
+        double first = (minimum - start) / delta;
+        double last = (maximum - start) / delta;
+
+        if (first > last)
+        {
+            std::swap(first, last);
+        }
+
+        enter = std::max(enter, first);
+        exit = std::min(exit, last);
+
+        return enter <= exit;
+    }
+
+    // Checks if a trail segment enters a cell (includes contact with cell edges)
+    static bool SegmentTouchesCell(Point start, Point end, int row, int column)
+    {
+        double enter = 0.0;
+        double exit = 1.0;
+
+        return ClipAxis(start.x, end.x-start.x,column, column+1, enter, exit) 
+            && ClipAxis(start.y, end.y-start.y, row, row+1, enter, exit);
+    }
+
+    // Converts engine wall into "WallSegment" format and appends into "Snapshot"
+    static void AppendWholeWall(Snapshot& state, const eWall& wall, Channel channel)
+    {
+        const auto start = wall.EndPoint(0);
+        const auto end = wall.EndPoint(1);
+
+        state.walls.push_back(WallSegment{Point{start.x, start.y}, Point{end.x, end.y}, channel});
+    }
+
+    // Append a solid subsection of a wall.
+    // startFraction and endFraction are measured along this wall, from 0 to 1.
+    static void AppendWallSection(Snapshot& state, const eWall& wall, double startFraction, double endFraction, Channel channel)
+    {
+        if (startFraction >= endFraction)
+        {
+            return;
+        }
+
+        const auto start = wall.EndPoint(0);
+        const auto end = wall.EndPoint(1);
+
+        const double dx = end.x - start.x;
+        const double dy = end.y - start.y;
+
+        state.walls.push_back(WallSegment{
+            Point{start.x + startFraction * dx, start.y + startFraction * dy},
+            Point{start.x + endFraction * dx, start.y + endFraction * dy},
+            channel
+        });
+
+    }
+
+    // Collect arena boundaries. Player trails are handled separately
+    static void CollectBoundary(Snapshot& state, const eWall& wall)
+    {
+        const auto* boundary = dynamic_cast<const gWallRim*>(&wall);
+
+        if(boundary != nullptr)
+        {
+            AppendWholeWall(state, wall, Channel::Boundary);
+        }
+    }
+
+    // Identify the type of channel for a player trail
+    static bool TryGetTrailChannel(const eWall& wall, const gCycle& self, Channel& channel)
+    {
+        const auto* trail = dynamic_cast<const gPlayerWall*>(&wall);
+
+        if(trail==nullptr)
+        {
+            return false;
+        }
+
+        const gCycle* owner = trail -> Cycle();
+
+        if(owner==nullptr)
+        {
+            return false;
+        }
+
+        if(owner==&self)
+        {
+            channel = Channel::OwnTrail;
+        }
+        else
+        {
+            // Assumes a 1v1 game
+            channel = Channel::OpponentTrail;
+        }
+
+        return true;
+
+    }
+
+    // collect active trail sections into the snapshot
+    static void CollectTrails(Snapshot& state, const eWall& wall, const gCycle& self, double time)
+    {
+        Channel channel;
+
+        if(!TryGetTrailChannel(wall, self,channel))
+        {
+            return;
+        }
+
+        const auto* trail = dynamic_cast<const gPlayerWall*>(&wall);
+
+        if(!trail -> IsDangerousAnywhere(time))
+        {
+            return;
+        }
+
+        const auto* netWall = trail -> NetWall();
+
+        if(netWall==nullptr)
+        {
+            return;
+        }
+
+        const auto& coords = netWall -> Coordinates();
+
+        // Fractions along this particular trail section
+        std::vector<double> cuts{0.0, 1.0};
+
+        for (int i = 0; i < coords.Len(); i++)
+        {
+            const double fraction = trail-> Alpha(coords(i).Pos);
+
+            if (fraction > 0.0 && fraction < 1.0)
+            {
+                cuts.push_back(fraction);
+            }
+        }
+
+
+        // Split at the oldest point still allowed by the trail-length limit.
+        const gCycle* owner = trail->Cycle();
+
+        if (owner != nullptr && gCycle::WallsLength() > 0)
+        {
+            double distanceAtTime = owner->GetDistance();
+
+            if (owner->Alive())
+            {
+                const double elapsed = time - owner->LastTime();
+                distanceAtTime += owner->WallEndSpeed() * elapsed;
+            }
+
+            const double oldestDistance =
+                distanceAtTime - owner->ThisWallsLength();
+
+            const double fraction = trail->Alpha(oldestDistance);
+
+            if (fraction > 0.0 && fraction < 1.0)
+            {
+                cuts.push_back(fraction);
+            }
+        }
+
+        // Split at the cycle's position at the requested observation time.
+        if (owner != nullptr)
+        {
+            double newestDistance = owner->GetDistance();
+            const double elapsed = time - owner->LastTime();
+
+            if (owner->Alive() && elapsed > 0.0)
+            {
+                newestDistance +=  owner->Speed() * owner->GetRubberSpeedFactor() * elapsed;
+
+            }
+
+            const double fraction = trail->Alpha(newestDistance);
+
+            if (fraction > 0.0 && fraction < 1.0)
+            {
+                cuts.push_back(fraction);
+            }
+        }
+
+        // Remove duplicates and sort
+        std::sort(cuts.begin(), cuts.end());
+        cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+
+        // Check each interval between consecutive split points.
+        for (std::size_t i = 0; i+1 < cuts.size(); ++i)
+        {
+            const double startFraction = cuts[i];
+            const double endFraction = cuts[i+1];
+            const double midpointFraction = (startFraction + endFraction) / 2.0;
+
+            if (trail->IsDangerous(midpointFraction, time))
+            {
+                AppendWallSection(state, wall, startFraction, endFraction, channel);
+            }
+        }
+        
+    }
+
+    // Temporary results for the synchronous, single-threaded wall query.
+    static std::vector<const eWall*> nearbyWalls;
+
+    static void RememberWall(eWall* wall)
+    {
+        if (wall != nullptr)
+        {
+            nearbyWalls.push_back(wall);
+        }
+    }
+
+
+    // scans for nearby walls and collects their boundaries
+    static void CollectNearbyWalls(Snapshot& state, const gCycle& self, double cropWidth, double forwardOffset)
+    {
+        eGrid* grid = self.Grid();
+
+        if(grid==nullptr)
+        {
+            return;
+        }
+
+        const double halfWidth = cropWidth / 2.0;
+
+        // Search from the cycle far enough to include the crop's farthest corner.
+        const double radius = std::hypot(
+            halfWidth,
+            halfWidth + std::abs(forwardOffset)
+        );
+
+        nearbyWalls.clear();
+
+        grid -> ProcessWallsInRange(&RememberWall, self.Position(), radius, self.CurrentFace());
+
+
+        const double observationTime = self.LastTime();
+
+        for (const eWall* wall : nearbyWalls)
+        {
+            CollectBoundary(state, *wall);
+            CollectTrails(state, *wall, self, observationTime);
+        }
+
+        nearbyWalls.clear();
+
+    }
+
+
     Snapshot ReadCycleState(const gCycle& self, const gCycle* opponent)
     {
         Snapshot state{};
@@ -76,6 +342,13 @@ namespace RLObservation {
             state.opponentAlive = true;
         }
 
+        CollectNearbyWalls(
+            state,
+            self,
+            RLConfig::LOCAL_GRID_WIDTH,
+            RLConfig::LOCAL_GRID_FORWARD_OFFSET
+        );
+
         return state;
     }
 
@@ -90,6 +363,29 @@ namespace RLObservation {
         Grid grid{};
 
         const Point forward = NormaliseHeading(state.selfHeading);
+
+        for (const WallSegment& wall : state.walls)
+        {
+            const Point localStart = WorldToLocal(wall.start, state.selfPosition, forward);
+            const Point localEnd = WorldToLocal(wall.end, state.selfPosition, forward);
+
+            const Point gridStart = LocalToGrid(localStart, cropWidth, forwardOffset);
+            const Point gridEnd = LocalToGrid(localEnd, cropWidth, forwardOffset);
+
+            const int channelIndex = static_cast<int>(wall.channel);
+
+            for (int row =0; row<GRID_SIZE; row++)
+            {
+                for (int column =0; column<GRID_SIZE; column++)
+                {
+                    if (SegmentTouchesCell(gridStart, gridEnd, row, column))
+                    {
+                        const int index = channelIndex * GRID_SIZE * GRID_SIZE + row * GRID_SIZE + column;
+                        grid[index] = 1;
+                    }
+                }
+            }
+        }
 
         if (state.opponentAlive)
         {
