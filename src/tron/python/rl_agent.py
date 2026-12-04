@@ -11,8 +11,8 @@ from agents import DummyAgent, DoubleDQNAgent
 from pathlib import Path
 
 
-AGENT_TYPE = "dummy"  # "dummy" or "double_dqn" atm
-EVALUATE = True
+AGENT_TYPE = "double_dqn"  # "dummy" or "double_dqn" atm
+EVALUATE = False
 DEBUG_OBSERVATIONS = True
 
 # An agent that just turns right if it gets close to a wall
