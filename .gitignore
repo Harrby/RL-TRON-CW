@@ -145,3 +145,10 @@ wget-log*
 # saved model checkpoints
 /src/tron/python/checkpoints/
 /src/tron/python/.venv/
+
+
+
+# linux builds
+/build-linux/
+/build-native/
+/linux-build/
