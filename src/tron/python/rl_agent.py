@@ -1,7 +1,18 @@
-import socket 
-import json
+import traceback
+import atexit
+import socket
 import struct
+import torch
+import json
+import time
+import sys
 
+from agents import DummyAgent, DoubleDQNAgent
+from pathlib import Path
+
+
+AGENT_TYPE = "dummy"  # "dummy" or "double_dqn" atm
+EVALUATE = True
 DEBUG_OBSERVATIONS = True
 
 # An agent that just turns right if it gets close to a wall
@@ -16,7 +27,7 @@ class DumbAgent():
         if min(state["sensors"]) < 0.6:
             return 2
         else:
-            return 0
+            return 1
 
 
 MAX_IPC_MESSAGE_BYTES = 1024 * 1024
@@ -56,12 +67,74 @@ if __name__ == "__main__":
     server.listen()
 
     #---------- Load in model --------------
-    model = DumbAgent()
+    
+    if AGENT_TYPE == "double_dqn":
+        agent = DoubleDQNAgent(num_sensors=16)
+    elif AGENT_TYPE == "dummy":
+        agent = DummyAgent()
+    else:
+        raise ValueError(f"Unknown agent: {AGENT_TYPE}")
 
+    checkpoint_path = (
+        Path(__file__).resolve().parent
+        / "checkpoints"
+        / f"{AGENT_TYPE}_16sensors_bridge_v2.pt"
+    )
+
+    agent.load(checkpoint_path)
+
+    if not EVALUATE:
+        atexit.register(agent.save, checkpoint_path)
+
+    print(
+        f"Agent: {type(agent).__name__}, evaluation={EVALUATE}",
+        flush=True,
+    )
 
     transitions = [] ; max_transition_size = 20
     # The most recent action, waiting for its next state or the official end-of-episode result.
     pending_transition = None
+
+    progress = {
+    "completed": 0,
+    "episode_steps": 0,
+    "episode_return": 0.0,
+}
+
+    def process_transition(transition):
+        metrics = {}
+
+        if not EVALUATE:
+            metrics = agent.observe(transition)
+
+        progress["completed"] += 1
+        progress["episode_steps"] += 1
+        progress["episode_return"] += float(transition["reward"])
+
+        if progress["completed"] % 100 == 0:
+            print(
+                f"[PROGRESS] completed={progress['completed']} "
+                f"metrics={metrics}",
+                flush=True,
+            )
+
+        if transition["done"]:
+            print(
+                f"[EPISODE] id={transition['episode_id']} "
+                f"steps={progress['episode_steps']} "
+                f"return={progress['episode_return']:.3f} "
+                f"outcome={transition.get('outcome', 'unknown')} "
+                f"truncated={transition.get('truncated', False)} "
+                f"metrics={metrics}",
+                flush=True,
+            )
+
+            progress["episode_steps"] = 0
+            progress["episode_return"] = 0.0
+
+        if not EVALUATE and progress["completed"] % 1000 == 0:
+            agent.save(checkpoint_path)
+
     while True:
         client, addr = server.accept()
         with client: # with client ensures connection closes
@@ -140,12 +213,13 @@ if __name__ == "__main__":
 
                             completed_previous = pending_transition
                             transitions.append(pending_transition)
+                            process_transition(completed_previous)
 
                         # -----------------------------------------
                         # 4. Choose the next action
                         # -----------------------------------------
 
-                        action = model.get_action(obj)
+                        action = agent.act(state, explore=not EVALUATE)
 
                         # Store the new action until its next state
                         # or the official episode result arrives.
@@ -230,14 +304,7 @@ if __name__ == "__main__":
 
                         # The final transition is now complete
                         transitions.append(pending_transition)
-
-                        print(
-                            f"Episode {pending_transition['episode_id']} ended "
-                            f"| outcome={pending_transition['outcome']} "
-                            f"| total final reward={pending_transition['reward']:.3f} "
-                            f"| truncated={pending_transition['truncated']}",
-                            flush=True
-                        )
+                        process_transition(pending_transition)
 
                         pending_transition = None
 
@@ -245,8 +312,8 @@ if __name__ == "__main__":
 
                     else:
                         client.send("MESSAGE RECEIVED".encode("utf-8"))
-                except Exception as e:
-                    print("Error", e)
+                except Exception:
+                    traceback.print_exc()
                     # print("Python process failed to parse json")
 
         # Keep only the latest completed transitions for debugging.
