@@ -285,7 +285,7 @@ namespace RLObservation {
 
 
     // scans for nearby walls and collects their boundaries
-    static void CollectNearbyBoundaries(Snapshot& state, const gCycle& self, double cropWidth, double forwardOffset)
+    static void CollectNearbyWalls(Snapshot& state, const gCycle& self, double cropWidth, double forwardOffset)
     {
         eGrid* grid = self.Grid();
 
@@ -342,7 +342,7 @@ namespace RLObservation {
             state.opponentAlive = true;
         }
 
-        CollectNearbyBoundaries(
+        CollectNearbyWalls(
             state,
             self,
             RLConfig::LOCAL_GRID_WIDTH,
