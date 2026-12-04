@@ -67,6 +67,23 @@ using GlobalGrid = std::array<
     GLOBAL_CHANNEL_COUNT * GLOBAL_GRID_SIZE * GLOBAL_GRID_SIZE
 >;
 
+// World-coordinate rectangle covered by the global grid.
+struct ArenaBounds {
+    double minX;
+    double minY;
+    double maxX;
+    double maxY;
+};
+
+ArenaBounds ReadArenaBounds();
+
+Snapshot ReadGlobalState(const gCycle& self, const gCycle* opponent, const ArenaBounds& bounds);
+
+GlobalGrid BuildGlobalGrid(
+    const Snapshot& state,
+    const ArenaBounds& bounds
+);
+
 }
 
 #endif

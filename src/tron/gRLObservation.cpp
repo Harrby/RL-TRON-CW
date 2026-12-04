@@ -3,8 +3,11 @@
 #include "gCycle.h"
 #include "gWall.h"
 #include "eGrid.h"
+#include "eAdvWall.h"
+#include "eRectangle.h"
 #include "RL_config.h"
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
 #include <algorithm>
 #include <valarray>
@@ -58,6 +61,19 @@ namespace RLObservation {
         return Point{
             centre + localPoint.x * cellsPerUnit,
             centre - (localPoint.y - forwardOffset) * cellsPerUnit
+        };
+    }
+
+    // Convert world coordinates to continuous global-grid coordinates.
+    // Columns increase towards +X; rows increase towards -Y.
+    static Point WorldToGlobalGrid(Point worldPoint, const ArenaBounds& bounds)
+    {
+        const double width = bounds.maxX - bounds.minX;
+        const double height = bounds.maxY - bounds.minY;
+
+        return Point{
+            (worldPoint.x - bounds.minX) / width * GLOBAL_GRID_SIZE,
+            (bounds.maxY - worldPoint.y) / height * GLOBAL_GRID_SIZE
         };
     }
 
@@ -319,8 +335,39 @@ namespace RLObservation {
 
     }
 
+    // collects walls across the whole arena and puts them into snapshot
+    static void CollectArenaWalls(Snapshot& state, const gCycle& self, const ArenaBounds& bounds)
+    {
+        eGrid* grid = self.Grid();
 
-    Snapshot ReadCycleState(const gCycle& self, const gCycle* opponent)
+        if(grid == nullptr)
+        {
+            return;
+        }
+
+        const auto position = self.Position();
+
+        const double ReachX = std::max(std::abs(bounds.minX - position.x), std::abs(bounds.maxX-position.x));
+        const double ReachY = std::max(std::abs(bounds.minY - position.y), std::abs(bounds.maxY-position.y));
+
+        const double radius = std::hypot(ReachX, ReachY);
+
+        nearbyWalls.clear();
+
+        grid -> ProcessWallsInRange(&RememberWall, position, radius, self.CurrentFace());
+
+        const double observationTime = self.LastTime();
+
+        for (const eWall* wall : nearbyWalls)
+        {
+            CollectBoundary(state, *wall);
+            CollectTrails(state, *wall, self, observationTime);
+        }
+        nearbyWalls.clear();
+    }
+
+
+    static Snapshot ReadCyclePositions(const gCycle& self, const gCycle* opponent)
     {
         Snapshot state{};
 
@@ -341,16 +388,27 @@ namespace RLObservation {
     
             state.opponentAlive = true;
         }
+        return state;
+    }
 
-        CollectNearbyWalls(
-            state,
-            self,
-            RLConfig::LOCAL_GRID_WIDTH,
-            RLConfig::LOCAL_GRID_FORWARD_OFFSET
-        );
+    Snapshot ReadCycleState(const gCycle &self, const gCycle *opponent)
+    {
+        Snapshot state = ReadCyclePositions(self, opponent);
+
+        CollectNearbyWalls(state, self, RLConfig::LOCAL_GRID_WIDTH, RLConfig::LOCAL_GRID_FORWARD_OFFSET);
 
         return state;
     }
+
+    Snapshot ReadGlobalState(const gCycle& self, const gCycle* opponent, const ArenaBounds& bounds)
+    {
+        Snapshot state = ReadCyclePositions(self, opponent);
+
+        CollectArenaWalls(state, self, bounds);
+
+        return state;
+    }
+
 
     // Build four occupancy layers covering a square of cropWidth world units
     Grid BuildLocalGrid(const Snapshot& state, double cropWidth, double forwardOffset)
@@ -402,6 +460,105 @@ namespace RLObservation {
                 const int index = channel * GRID_SIZE * GRID_SIZE + row * GRID_SIZE + column;
                 grid[index] = 1;
             }
+        }
+
+        return grid;
+    }
+
+    ArenaBounds ReadArenaBounds()
+    {
+        const auto& rectangle = eWallRim::GetBounds();
+        const auto& low = rectangle.GetLow();
+        const auto& high = rectangle.GetHigh();
+
+        return ArenaBounds{low.x, low.y, high.x, high.y};
+    }
+
+    GlobalGrid BuildGlobalGrid(const Snapshot &state, const ArenaBounds &bounds)
+    {
+        const double width = bounds.maxX - bounds.minX;
+        const double height = bounds.maxY - bounds.minY;
+
+        // Validate that arena bounds are fine
+        if (!std::isfinite(bounds.minX) ||
+        !std::isfinite(bounds.minY) ||
+        !std::isfinite(bounds.maxX) ||
+        !std::isfinite(bounds.maxY) ||
+        !std::isfinite(width) ||
+        !std::isfinite(height) ||
+        width <= 0.0 ||
+        height <= 0.0)
+        {
+            throw std::invalid_argument(
+                "Arena bounds must be finite and have positive width and height"
+            );
+        }
+
+        GlobalGrid grid{};
+
+        // Fill wall, own and opponent rails 
+        for(const WallSegment& wall : state.walls)
+        {
+            const Point start = WorldToGlobalGrid(wall.start, bounds);
+            const Point end = WorldToGlobalGrid(wall.end, bounds);
+
+            int channel;
+
+            switch(wall.channel)
+            {
+                case Channel::Boundary:
+                    channel = static_cast<int>(GlobalChannel::Boundary);
+                    break;
+                case Channel::OwnTrail:
+                    channel = static_cast<int>(GlobalChannel::OwnTrail);
+                    break;
+                case Channel::OpponentTrail:
+                    channel = static_cast<int>(GlobalChannel::OpponentTrail);
+                    break;
+                default:
+                    continue;
+            }
+        
+
+            for (int row=0; row < GLOBAL_GRID_SIZE; row++)
+            {
+                for(int column=0; column<GLOBAL_GRID_SIZE; column++)
+                {
+                    if (SegmentTouchesCell(start, end, row, column))
+                    {
+                        const int index = channel * GLOBAL_GRID_SIZE * GLOBAL_GRID_SIZE + row * GLOBAL_GRID_SIZE + column;
+                        grid[index] = 1;
+                    }
+                }
+            }
+        }
+
+        // Mark own and opponent position
+        const auto markPosition = [&](Point position, GlobalChannel channel)
+        {
+            if(!std::isfinite(position.x) ||
+            !std::isfinite(position.y) ||
+            position.x < bounds.minX || position.x > bounds.maxX ||
+            position.y < bounds.minY || position.y > bounds.maxY)
+            {
+                return;
+            }
+
+            const Point cell = WorldToGlobalGrid(position, bounds);
+
+            const int column = std::max(0, std::min(GLOBAL_GRID_SIZE-1, static_cast<int>(std::floor(cell.x))));
+            const int row = std::max(0, std::min(GLOBAL_GRID_SIZE-1, static_cast<int>(std::floor(cell.y))));
+
+            const int index = static_cast<int>(channel) * GLOBAL_GRID_SIZE * GLOBAL_GRID_SIZE + row * GLOBAL_GRID_SIZE + column;
+
+            grid[index] = 1;
+        };
+
+        markPosition(state.selfPosition, GlobalChannel::SelfPosition);
+
+        if (state.opponentAlive)
+        {
+            markPosition(state.opponentPosition, GlobalChannel::OpponentPosition);
         }
 
         return grid;
