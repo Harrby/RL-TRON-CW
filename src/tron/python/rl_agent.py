@@ -162,6 +162,16 @@ if __name__ == "__main__":
                         grid = obj["local_grid"]
                         shape = obj["local_grid_shape"]
 
+                        global_grid = obj["global_grid"]
+                        global_shape = obj["global_grid_shape"]
+
+                        if global_shape != [5, 32, 32]:
+                            raise ValueError(f"Unexpected global grid shape: {global_shape}")
+
+                        if len(global_grid) != 5 * 32 * 32:
+                            raise ValueError(f"Unexpected global grid length: {len(global_grid)}")
+                        
+
                         if len(scalars) != 12:
                             raise ValueError(
                                 f"Expected 12 scalars, got {len(scalars)}"
@@ -186,6 +196,8 @@ if __name__ == "__main__":
                             "scalars": scalars,
                             "local_grid": grid,
                             "local_grid_shape": shape,
+                            "global_grid": global_grid,
+                            "global_grid_shape": global_shape
                         }
 
                         # -----------------------------------------

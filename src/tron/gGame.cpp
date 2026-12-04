@@ -3934,6 +3934,15 @@ void gGame::Timestep(REAL time,bool cam){
                     RLConfig::LOCAL_GRID_FORWARD_OFFSET
                 );
 
+            // Build the arena-wide 32x32 observation.
+            const auto arenaBounds = RLObservation::ReadArenaBounds();
+
+            const auto globalSnapshot =
+                RLObservation::ReadGlobalState(*cycle, opponent, arenaBounds);
+
+            const auto globalGrid =
+                RLObservation::BuildGlobalGrid(globalSnapshot, arenaBounds);
+
             std::vector<float> scalarValues(
                 scalars.begin(),
                 scalars.end()
@@ -3958,6 +3967,17 @@ void gGame::Timestep(REAL time,bool cam){
             msg["local_grid"] = std::vector<int>(
                 localGrid.begin(),
                 localGrid.end()
+            );
+
+            msg["global_grid_shape"] = {
+                RLObservation::GLOBAL_CHANNEL_COUNT,
+                RLObservation::GLOBAL_GRID_SIZE,
+                RLObservation::GLOBAL_GRID_SIZE
+            };
+            
+            msg["global_grid"] = std::vector<int>(
+                globalGrid.begin(),
+                globalGrid.end()
             );
 
             std::string msgStr = msg.dump();

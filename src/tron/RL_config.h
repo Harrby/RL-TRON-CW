@@ -25,6 +25,7 @@ namespace RLConfig {
     constexpr double LOCAL_GRID_FORWARD_OFFSET = 4.0; // Offset of the local grid centre ahead of the cycle (in world units).
 
     constexpr bool DEBUG_DRAW_LOCAL_GRID = true;      // Enable drawing the local observation grid in-game
+    constexpr bool DEBUG_DRAW_GLOBAL_GRID = true;
     constexpr bool DEBUG_DRAW_RAYS = true;            // Enable drawing the raycast sensors in-game
     constexpr float DEBUG_GRID_HEIGHT = 4.0f;
 
