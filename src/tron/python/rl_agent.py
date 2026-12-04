@@ -306,14 +306,6 @@ if __name__ == "__main__":
                         transitions.append(pending_transition)
                         process_transition(pending_transition)
 
-                        print(
-                            f"Episode {pending_transition['episode_id']} ended "
-                            f"| outcome={pending_transition['outcome']} "
-                            f"| total final reward={pending_transition['reward']:.3f} "
-                            f"| truncated={pending_transition['truncated']}",
-                            flush=True
-                        )
-
                         pending_transition = None
 
                         client.sendall(b"0")  # Acknowledge receipt
