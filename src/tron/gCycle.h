@@ -334,6 +334,7 @@ public:
     virtual void RenderName( const eCamera *cam );
 
     virtual bool RenderCockpitFixedBefore(bool primary=true);
+    void RenderCockpitFixedAfter(bool primary=true) override;
 
     virtual void SoundMix(unsigned char *dest,unsigned int len,
                           int viewer,REAL rvol,REAL lvol);
