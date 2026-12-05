@@ -33,6 +33,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "tConfiguration.h"
 #include "tLocale.h"
 
+#include <time.h>
+#include <stdexcept>
+
 //! time structure
 struct tTime
 {
@@ -220,13 +223,15 @@ void GetTime( tTime & time )
 #else
 void GetTime( tTime & time )
 {
-    struct timeval tp;
-    struct timezone tzp;
+    struct timespec tp;
 
-    gettimeofday(&tp, &tzp);
+    if (clock_gettime(CLOCK_MONOTONIC, &tp) != 0)
+    {
+        throw std::runtime_error("Failed to read monotonic clock");
+    }
 
-    time.microseconds = tp.tv_usec;
-    time.seconds = tp.tv_sec;
+    time.microseconds = static_cast<int>(tp.tv_nsec / 1000);
+    time.seconds = static_cast<int>(tp.tv_sec);
 
     time.Normalize();
 }

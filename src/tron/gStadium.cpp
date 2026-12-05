@@ -1847,33 +1847,6 @@ void Render( eGrid *, eCamera const * camera )
     Untextured();
     glEnable( GL_CULL_FACE );
 
-    //--------------------------------------------------------------------
-    Color(1.0, 1.0, 1.0);
-    REAL startY = 50.0;
-    REAL s = 10.0;
-    REAL h = 50.0;
-
-
-    catTexture.Select();
-
-    BeginQuads();
-    TexCoord(0, 0);
-    Vertex(s, startY-s, 0);
-
-    TexCoord(1, 0);
-    Vertex(s, startY+s, 0);
-
-    TexCoord(1, 1);
-    Vertex(s, startY+s, h);
-
-    TexCoord(0, 1);
-    Vertex(s,startY-s, h);
-
-    RenderEnd();
-
-    //--------------------------------------------------------------------
-
-
     glColor4f( 1, 1, 1, 1 );
 }
 

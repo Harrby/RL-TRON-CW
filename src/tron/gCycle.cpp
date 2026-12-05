@@ -4559,7 +4559,7 @@ std::vector<float> gCycle::getSensorValues() {
     // Cast a ray for each of our rays.
     for (int i=0; i< n_rays; i++) {
         // Choose theta to range from [-angle/2,angle/2], and get that fan distribution effect
-        float ray_placement = n_rays > 1 ? static_cast<float>(i) / static_cast<float>(n_rays-1)- 0.5f : 0.0f;
+        float ray_placement = static_cast<float>(i) / static_cast<float>(n_rays) - 0.5f;
         
         //((static_cast<float>(i) +1.)/(static_cast<float>(n_rays)+1.)) - 0.5; 
         float theta = ray_placement * RLConfig::FAN_ANGLE; // Amount to rotate the ray 
@@ -4576,8 +4576,26 @@ std::vector<float> gCycle::getSensorValues() {
         // 2. Create sensor
         eSensor sensor(this, rayStart, rayVec);
         sensor.detect(raySize);
-        // I have no idea why this works they have a weird raycast implementation that changes when its double the length, but this just looked visually correct.
-        float t = std::min(2.0f * sensor.hit, raySize)/ raySize;
+
+        // if (i == n_rays / 2)
+        // {
+        //     static int samples = 0;
+
+        //     if (++samples % 5 == 0)
+        //     {
+        //         std::cout
+        //             << "[RAY CHECK] pos=(" << pos.x << "," << pos.y << ")"
+        //             << " direction=(" << rayVec.x << "," << rayVec.y << ")"
+        //             << " direction_length=" << std::hypot(rayVec.x, rayVec.y)
+        //             << " raw_hit=" << sensor.hit
+        //             << " doubled_value=" << std::min(2.0f * sensor.hit, raySize) / raySize
+        //             << " normal_value=" << std::min(sensor.hit, raySize) / raySize
+        //             << std::endl;
+        //     }
+        // }
+        
+        float hit = sensor.hit;
+        float t = std::max(0.0f, std::min(static_cast<float>(sensor.hit / raySize), 1.0f));
 
         sensorValues[i] = t;
     }
@@ -4833,7 +4851,7 @@ void gCycle::Render(const eCamera *cam){
         // Cast a ray for each of our rays.
         for (int i=0; i< n_rays; i++) {
             // Choose theta to range from [-angle/2,angle/2], and get that fan distribution effect
-            float ray_placement = n_rays > 1 ? static_cast<float>(i) / static_cast<float>(n_rays - 1) - 0.5f: 0.0f;
+            float ray_placement = static_cast<float>(i) / static_cast<float>(n_rays) - 0.5f;
  
             float theta = ray_placement * RLConfig::FAN_ANGLE; // Amount to rotate the ray 
 
@@ -4851,10 +4869,9 @@ void gCycle::Render(const eCamera *cam){
             // 2. Create sensor
             eSensor sensor(this, rayStart, rayVec);
             sensor.detect(raySize);
-            // I have no idea why this works they have a weird raycast implementation that changes when its double the length, but this just looked visually correct.
-            float hit =  sensor.hit; 
-            // bool hitWall = hit< 0.5*raySize;
-            float t = std::min(2.0f * hit, raySize)/ raySize;
+            const float hit = std::max(0.0f, std::min(static_cast<float>(sensor.hit), raySize));
+            const float t = hit / raySize;
+            const float scale = 2.0f;
 
             // 3. Draw the sensor
 
@@ -4873,14 +4890,14 @@ void gCycle::Render(const eCamera *cam){
                 glColor3f(0.6,0.6,0.6); // grey
                 BeginLines();
                 glVertex3f(0., 0., 0.);
-                glVertex3f(drawVec.x * raySize, drawVec.y * raySize, 0.);
+                glVertex3f(scale*drawVec.x * raySize, scale*drawVec.y * raySize, 0.0f);
                 RenderEnd();
 
                 glColor3f(1., 1., 0.); // yellow
                 // % beam
                 BeginLines();
                 glVertex3f(0., 0., 0.);
-                glVertex3f(drawVec.x * raySize*t, drawVec.y * raySize*t, 0.);
+                glVertex3f(scale*drawVec.x * hit, scale*drawVec.y * hit, 0.);
                 RenderEnd();
             }
 

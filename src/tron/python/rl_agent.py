@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 AGENT_TYPE = "double_dqn"  # "dummy" or "double_dqn" atm
-EVALUATE = False
+EVALUATE = True
 DEBUG_OBSERVATIONS = True
 
 # An agent that just turns right if it gets close to a wall
@@ -69,7 +69,7 @@ if __name__ == "__main__":
     #---------- Load in model --------------
     
     if AGENT_TYPE == "double_dqn":
-        agent = DoubleDQNAgent(num_sensors=16)
+        agent = DoubleDQNAgent(num_sensors=24)
     elif AGENT_TYPE == "dummy":
         agent = DummyAgent()
     else:
@@ -162,9 +162,9 @@ if __name__ == "__main__":
                         grid = obj["local_grid"]
                         shape = obj["local_grid_shape"]
 
-                        if len(scalars) != 12:
+                        if len(scalars) != 9:
                             raise ValueError(
-                                f"Expected 12 scalars, got {len(scalars)}"
+                                f"Expected 9 scalars, got {len(scalars)}"
                             )
 
                         if shape != [4, 64, 64]:
@@ -186,6 +186,7 @@ if __name__ == "__main__":
                             "scalars": scalars,
                             "local_grid": grid,
                             "local_grid_shape": shape,
+                            "available_actions": obj["available_actions"],
                         }
 
                         # -----------------------------------------
@@ -220,6 +221,14 @@ if __name__ == "__main__":
                         # -----------------------------------------
 
                         action = agent.act(state, explore=not EVALUATE)
+
+                        available = state["available_actions"]
+
+                        if action not in (0, 1, 2) or not available[action]:
+                            raise RuntimeError(
+                                f"Agent selected illegal action {action}, "
+                                f"available={available}"
+                            )
 
                         # Store the new action until its next state
                         # or the official episode result arrives.

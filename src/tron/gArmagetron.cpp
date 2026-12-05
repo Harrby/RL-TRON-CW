@@ -978,10 +978,28 @@ int main(int argc,char **argv){
                     });
 
                     // slightly concerned about a race condition from waiting for weights to load in so this might help.
-                    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-                    send_message("hello");
+                    bool pythonReady = false;
+                    
+                    for (int attempt = 0; attempt < 100; ++attempt)
+                    {
+                        if (send_message("hello") == 0)
+                        {
+                            pythonReady = true;
+                            break;
+                        }
 
-                    sg_SinglePlayerGame(); // MainMenu(); // Replace MainMenu with this to skip the main menu screen.
+                        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    }
+
+                    if (pythonReady)
+                    {
+                        std::cout << "[RL] Python ready" << std::endl;
+                        sg_SinglePlayerGame(); // MainMenu(); // Replace MainMenu with this to skip the main menu screen.
+                    }
+                    else
+                    {
+                        std::cerr << "[RL] Python failed to become ready" << std::endl;
+                    }
                     
                     //##### IPC CLEANUP #####\\
                     // Terminate python process when the game has finished
