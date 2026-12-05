@@ -89,6 +89,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <ctype.h>
 #include <time.h>
 #include <cstdint>
+#include <chrono>
 
 #include "nSocket.h"
 
@@ -3805,6 +3806,22 @@ void gGame::Timestep(REAL time,bool cam){
     REAL dt = time - lastTimeTimestep;
     if ( dt < 0 )
         return;
+
+    // Protect the replay buffer against unexpected large time jumps.
+    if (dt > 0.25 &&
+        rlEpisodeActive &&
+        rlTrackedGame == this &&
+        rlRound == rounds)
+    {
+        std::cerr
+            << "[RL STALL] dt=" << dt
+            << " episode=" << rlEpisodeId
+            << std::endl;
+
+        RLFinishEpisode(this, rounds, 0.0f, "interrupted", true);
+    }
+
+
     // Close an old episode if the game or round has changed without an official terminal result.
     if (rlEpisodeActive &&
         (rlTrackedGame != this || rlRound != rounds))
@@ -3920,7 +3937,7 @@ void gGame::Timestep(REAL time,bool cam){
                 }
             }
 
-            // Extract the 12 scalar features
+            // Extract the scalar features
             const auto scalars = RLScalars::BuildScalars(*cycle, opponent);
 
             // Generate the local 64x64 observation grid
@@ -3969,6 +3986,12 @@ void gGame::Timestep(REAL time,bool cam){
                 localGrid.end()
             );
 
+            msg["available_actions"] = {
+                true,
+                cycle->CanMakeTurn(-1),
+                cycle->CanMakeTurn(1)
+            };
+          
             msg["global_grid_shape"] = {
                 RLObservation::GLOBAL_CHANNEL_COUNT,
                 RLObservation::GLOBAL_GRID_SIZE,
@@ -3995,9 +4018,13 @@ void gGame::Timestep(REAL time,bool cam){
             // There's other actions too like brake.
             if (action == 0) {
                 // Do nothing
-            }else if (action == 1) {
-                cycle->Act(&gCycle::se_turnLeft,1);
-            }else if (action == 2) {
+            }
+            else if (action == 1 && cycle->CanMakeTurn(-1))
+            {
+                cycle->Act(&gCycle::se_turnLeft, 1);
+            }
+            else if (action == 2 && cycle->CanMakeTurn(1))
+            {
                 cycle->Act(&gCycle::se_turnRight, 1);
             }
 
@@ -4068,16 +4095,29 @@ void gGame::Analysis(REAL time){
     static REAL wintimer=0;
 
     // only do this expensive stuff once a second
+    // Check round results more frequently during active RL episodes
+    const bool rlRoundActive =
+        rlEpisodeActive &&
+        rlTrackedGame == this &&
+        rlRound == rounds;
+
     {
-        static double nextTime = -1;
-        if ( tSysTimeFloat() > nextTime || time < -10 )
-        {
-            nextTime = tSysTimeFloat() + 1.0;
-        }
-        else
+        static double nextNormalAnalysis = -1.0;
+        static double nextRLAnalysis = -1.0;
+
+        const double now = tSysTimeFloat();
+        const double interval = rlRoundActive ? 0.05 : 1.0;
+
+        double& nextTime = rlRoundActive
+            ? nextRLAnalysis
+            : nextNormalAnalysis;
+
+        if (now <= nextTime && time >= -10)
         {
             return;
         }
+
+        nextTime = now + interval;
     }
 
     // send timeout warnings
@@ -4302,7 +4342,13 @@ void gGame::Analysis(REAL time){
     }
 
     // who is alive?
-    if ( time-lastdeath < 1.0f )
+    const bool rlHasSoleSurvivor =
+        rlRoundActive &&
+        teams_alive == 1 &&
+        eTeam::teams.Len() > 1 &&
+        sg_currentSettings->gameType != gFREESTYLE;
+
+    if (time - lastdeath < 1.0f && !rlHasSoleSurvivor)
     {
         holdBackNextRound = true;
     }
@@ -4354,6 +4400,23 @@ void gGame::Analysis(REAL time){
 
                 if ( sg_currentSettings->gameType!=gFREESTYLE && winner > 0 )
                 {
+                    // RL: The game has selected a winning team.
+                    const int winnerIndex = winner - 1;
+                    eTeam* winningTeam = eTeam::teams(winnerIndex);
+
+                    if (rlEpisodeActive && rlAgentTeam)
+                    {
+                        const bool agentWon = winningTeam == rlAgentTeam;
+
+                        RLFinishEpisode(
+                            this,
+                            rounds,
+                            agentWon ? RLConfig::WIN_REWARD : RLConfig::LOSS_REWARD,
+                            agentWon ? "win" : "loss",
+                            false
+                        );
+                    }
+
                     // check if the win was legitimate: at least one enemy team needs to bo online
                     if ( sg_EnemyExists( winner-1 ) )
                     {
@@ -4401,25 +4464,6 @@ void gGame::Analysis(REAL time){
                         sg_roundWinnerWriter << ePlayerNetID::FilterName( eTeam::teams[winner-1]->Name() );
                         eTeam::WritePlayers( sg_roundWinnerWriter, eTeam::teams[winner-1] );
                         sg_roundWinnerWriter.write();
-
-                        // ------------------------------------------
-                        // RL: Record the official round winner
-                        // ------------------------------------------
-
-                        eTeam* winningTeam = eTeam::teams[winner - 1];
-
-                        if (rlEpisodeActive && rlAgentTeam)
-                        {
-                            const bool agentWon = winningTeam == rlAgentTeam;
-
-                            RLFinishEpisode(
-                                this,
-                                rounds,
-                                agentWon ? 10.0f : -10.0f,
-                                agentWon ? "win" : "loss",
-                                false
-                            );
-                        }
                     }
                 }
                 check_hs();
@@ -4576,14 +4620,23 @@ void gGame::Analysis(REAL time){
         {
             gPlatformEvents::RoundEnded( rounds );
 
-            // If no official winner was reported, finish any remaining RL episode.
-            if (teams_alive == 0)
+            // Only an unresolved, still-active RL episode needs a fallback.
+            // An officially recorded win/loss has already closed its episode.
+            if (rlEpisodeActive &&
+                rlTrackedGame == this &&
+                rlRound == rounds)
             {
-                RLFinishEpisode(this, rounds, 0.0f, "draw", false);
-            }
-            else
-            {
-                RLFinishEpisode(this, rounds, 0.0f, "interrupted", true
+                std::cerr
+                    << "[RL UNRESOLVED ROUND]"
+                    << " episode=" << rlEpisodeId
+                    << std::endl;
+
+                RLFinishEpisode(
+                    this,
+                    rounds,
+                    0.0f,
+                    "interrupted",
+                    true
                 );
             }
 

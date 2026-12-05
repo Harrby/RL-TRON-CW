@@ -90,9 +90,17 @@ int send_message(const char* msg) {
     }
     // Receive response
     char buf[1024] = { 0 };
-    recv(clientSocket, buf, sizeof(buf), 0);
-    // std::cout << "Message from client: " << buf << std::endl;
+    ssize_t received = recv(clientSocket, buf, sizeof(buf) - 1, 0);
     close(clientSocket);
+
+    if (received <= 0)
+        return -1;
+
+    buf[received] = '\0';
+
+    // Any reply confirms that Python is responding to our hello.
+    if (std::strcmp(msg, "hello") == 0)
+        return 0;
 
     // Convert string to integer
     try {

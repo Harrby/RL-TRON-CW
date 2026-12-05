@@ -8,7 +8,7 @@ class gCycle;
 
 namespace RLScalars
 {
-    constexpr int SCALAR_COUNT = 12;
+    constexpr int SCALAR_COUNT = 9;
 
     // Fixed-order scalar observation vector
     using ScalarVector = std::array<float, SCALAR_COUNT>;

@@ -47,6 +47,7 @@ class DoubleDQNAgent:
 
     def act(self, observation, *, explore=True):
         sensors = observation["sensors"]
+        available_actions = observation["available_actions"]
 
         if len(sensors) != self.num_sensors:
             raise ValueError(
@@ -56,17 +57,25 @@ class DoubleDQNAgent:
         if explore:
             return self.model.get_action(observation)
 
-        # should keep the evaluation here rather than rl_agent.py
+        # Evaluation: choose the best AVAILABLE action
         inputs = self.torch.tensor(
             sensors,
             dtype=self.torch.float32,
             device=self.model.device,
         ).unsqueeze(0)
 
+        mask = self.torch.tensor(
+            available_actions,
+            dtype=self.torch.bool,
+            device=self.model.device,
+        ).unsqueeze(0)
+
         with self.torch.no_grad():
             values = self.model.online_network(inputs)
+            masked_values = values.masked_fill(~mask, float("-inf"))
 
-        return values.argmax(dim=1).item()
+        action = masked_values.argmax(dim=1).item()
+        return action
 
     def observe(self, transition):
         truncated = bool(transition.get("truncated", False))
@@ -92,6 +101,8 @@ class DoubleDQNAgent:
             transition["reward"],
             None if terminated else next_state["sensors"],
             terminated,
+            [True, False, False] if terminated
+            else next_state["available_actions"],
         )
 
         return {

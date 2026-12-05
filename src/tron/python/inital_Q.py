@@ -29,7 +29,7 @@ class QNetwork(nn.Module):
 
 
 class DoubleQNetwork:
-    def __init__(self, num_sensors=7, num_actions=3):
+    def __init__(self, num_sensors=16, num_actions=3):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.num_sensors = num_sensors
         self.num_actions = num_actions
@@ -58,43 +58,46 @@ class DoubleQNetwork:
 
     # picks best action available (epsilon greedy)
     def get_action(self, state):
+        mask = state["available_actions"]
+        allowed = [i for i, available in enumerate(mask) if available]
+
         exploring = random.random() < self.epsilon()
 
         if exploring:
-             action = random.choices(range(self.num_actions), weights=[0.90, 0.05, 0.05])[0]
+            weights = [0.90, 0.05, 0.05]
+            action = random.choices(allowed, weights=[weights[i] for i in allowed])[0]
         else:
             sensors = torch.tensor(
                 state["sensors"],
                 dtype=torch.float32,
-                device=self.device,
+                device=self.device
             ).unsqueeze(0)
 
             with torch.no_grad():
                 q_values = self.online_network(sensors)
 
-            action = q_values.argmax(dim=1).item()
+                mask_tensor = torch.tensor(
+                    mask, dtype=torch.bool, device=self.device
+                ).unsqueeze(0)
 
-        if self.environment_steps % 100 == 0:
-            print(
-                f"[CHOICE] action={action} "
-                f"source={'random' if exploring else 'network'}",
-                flush=True,
-            )
+                q_values = q_values.masked_fill(~mask_tensor, float("-inf"))
+                action = q_values.argmax(dim=1).item()
 
         return action
 
     # add observed transitions to the memory array
-    def observe(self, sensors, action, reward, next_sensors, terminated):
+    def observe(self, sensors, action, reward, next_sensors, terminated, next_available_actions):
         if terminated:
             next_sensors = [0.0] * self.num_sensors
+            next_available_actions = [True, False, False]
 
-        self.memory.append((tuple(sensors), int(action), float(reward), tuple(next_sensors), bool(terminated)))
+        self.memory.append((tuple(sensors), int(action), float(reward), tuple(next_sensors), bool(terminated), tuple(next_available_actions)))
         self.environment_steps +=1
 
         if len(self.memory) < self.learning_starts:
             return None
 
-        if self.environment_steps % 10 != 0:
+        if self.environment_steps % 5 != 0:
             return None
 
         return self.learn()
@@ -102,18 +105,21 @@ class DoubleQNetwork:
     def learn(self):
         # put everything to cpu/gpu, predict q values and calculate loss
         batch = random.sample(self.memory, self.batch_size)
-        states, actions, rewards, next_states, terminated = zip(*batch)
+        states, actions, rewards, next_states, terminated, next_masks = zip(*batch)
 
         states = torch.tensor(states, dtype=torch.float32, device=self.device)
         actions = torch.tensor(actions, dtype=torch.long, device=self.device)
         rewards = torch.tensor(rewards, dtype=torch.float32, device=self.device)
         next_states = torch.tensor(next_states, dtype=torch.float32, device=self.device)
         terminated = torch.tensor(terminated, dtype=torch.bool, device=self.device)
+        next_masks = torch.tensor(next_masks, dtype=torch.bool, device=self.device)
 
         predicted_q = self.online_network(states).gather(1, actions.unsqueeze(1)).squeeze(1)
 
         with torch.no_grad():
-            next_actions = self.online_network(next_states).argmax(dim=1, keepdim=True)
+            next_online_q = self.online_network(next_states)
+            next_online_q = next_online_q.masked_fill(~next_masks, float("-inf"))
+            next_actions = next_online_q.argmax(dim=1, keepdim=True)
             next_q = self.target_network(next_states).gather(1, next_actions).squeeze(1)
 
         targets = (rewards + self.gamma * (~terminated).float() * next_q)
@@ -127,7 +133,7 @@ class DoubleQNetwork:
 
         self.learning_updates+=1
 
-        if self.learning_updates % 1000 == 0:
+        if self.learning_updates % 250 == 0:
             self.target_network.load_state_dict(self.online_network.state_dict())
 
         return loss.item()

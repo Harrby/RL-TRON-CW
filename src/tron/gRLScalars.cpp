@@ -52,65 +52,71 @@ namespace RLScalars
         const auto selfPosition = self.Position();
         const auto forward = NormaliseDirection(self.Direction());
 
+        // ----------------------------
         // Own cycle measurements
+        // ----------------------------
 
         // 0: Normalised speed
-        values[0] = self.Speed() / RLConfig::SCALAR_SPEED_SCALE;
+        values[0] = static_cast<float>(
+            self.Speed() / RLConfig::SCALAR_SPEED_SCALE
+        );
 
-        // 1-2: Turn availability
-        // Positive = left, negative = right
-        values[1] = self.CanMakeTurn(1) ? 1.0f : 0.0f;
-        values[2] = self.CanMakeTurn(-1) ? 1.0f : 0.0f;
+        // 1: Rubber usage fraction
+        values[1] = sg_rubberCycle > 0.0
+            ? Clamp01(self.GetRubber() / sg_rubberCycle)
+            : 0.0f;
 
-        // 3: Rubber usage fraction
-        values[3] = sg_rubberCycle > 0.0 ? Clamp01(self.GetRubber() / sg_rubberCycle) : 0.0f;
+        // 2-3: Own heading (sin, cos)
+        values[2] = static_cast<float>(forward.y);
+        values[3] = static_cast<float>(forward.x);
 
-        // 4-5: Own heading (sin, cos)
-        values[4] = static_cast<float>(forward.y);
-        values[5] = static_cast<float>(forward.x);
-
+        // ----------------------------
         // Opponent measurements
+        // ----------------------------
 
         if (opponent != nullptr && opponent != &self && opponent->Alive())
         {
             const auto opponentPosition = opponent->Position();
-
             const auto opponentForward = NormaliseDirection(opponent->Direction());
 
             const double dx = opponentPosition.x - selfPosition.x;
 
             const double dy = opponentPosition.y - selfPosition.y;
 
-            // Relative coordinates:
-            // Positive right = cycle's right
-            // Positive ahead = cycle's forward
+            // Position relative to our current heading.
+            //
+            // Positive right = opponent is to our right.
+            // Positive ahead = opponent is in front.
 
             const double right = dx * forward.y - dy * forward.x;
 
             const double ahead = dx * forward.x + dy * forward.y;
 
-            // 6: Opponent alive
-            values[6] = 1.0f;
+            // 4-5: Normalised relative position
+            values[4] = static_cast<float>(
+                right / RLConfig::SCALAR_POSITION_SCALE
+            );
 
-            // 7-8: Normalised relative position
-            values[7] = right / RLConfig::SCALAR_POSITION_SCALE;
+            values[5] = static_cast<float>(
+                ahead / RLConfig::SCALAR_POSITION_SCALE
+            );
 
-            values[8] = ahead / RLConfig::SCALAR_POSITION_SCALE;
-
-            // 9-10: Relative heading (sin, cos)
-            // Angle = opponent heading - own heading
-            values[9] = static_cast<float>(
+            // 6-7: Opponent heading relative to our heading
+            // (sin, cos)
+            values[6] = static_cast<float>(
                 forward.x * opponentForward.y -
                 forward.y * opponentForward.x
             );
 
-            values[10] = static_cast<float>(
+            values[7] = static_cast<float>(
                 forward.x * opponentForward.x +
                 forward.y * opponentForward.y
             );
 
-            // 11: Normalised opponent speed
-            values[11] = opponent->Speed() / RLConfig::SCALAR_SPEED_SCALE;
+            // 8: Normalised opponent speed
+            values[8] = static_cast<float>(
+                opponent->Speed() / RLConfig::SCALAR_SPEED_SCALE
+            );
         }
 
         // Missing opponent fields remain zero.
