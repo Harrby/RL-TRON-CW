@@ -5458,6 +5458,143 @@ bool gCycle::RenderCockpitFixedBefore(bool){
     return true;
 }
 
+void gCycle::RenderCockpitFixedAfter(bool)
+{
+    if (!RLConfig::DEBUG_DRAW_GLOBAL_GRID)
+    {
+        return;
+    }
+
+    if (!Grid() || !Alive())
+    {
+        return;
+    }
+
+    // Find the other living cycle in the 1v1 game.
+    const gCycle* opponent = nullptr;
+    const auto& objects = Grid()->GameObjects();
+
+    for (int i = 0; i < objects.Len(); ++i)
+    {
+        const auto* candidate =
+            dynamic_cast<const gCycle*>(objects(i));
+
+        if (candidate && candidate != this && candidate->Alive())
+        {
+            opponent = candidate;
+            break;
+        }
+    }
+
+    const auto bounds = RLObservation::ReadArenaBounds();
+    const auto snapshot =
+        RLObservation::ReadGlobalState(*this, opponent, bounds);
+    const auto globalGrid =
+        RLObservation::BuildGlobalGrid(snapshot, bounds);
+
+    // Preserve the rendering state used by the game.
+    glPushAttrib(
+        GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT |
+        GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT |
+        GL_TRANSFORM_BIT
+    );
+
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_TEXTURE_2D);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_FOG);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_BLEND);
+    glDepthMask(GL_FALSE);
+
+    // Use screen coordinates instead of the 3D camera.
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+
+    const float left = 0.45f;
+    const float top = 0.90f;
+    const float panelWidth = 0.50f;
+    const float panelHeight =
+        panelWidth * static_cast<float>(viewport[2]) /
+        static_cast<float>(viewport[3]);
+
+    // Dark background for the minimap.
+    glColor3f(0.05f, 0.05f, 0.05f);
+
+    BeginQuads();
+    glVertex2f(left, top);
+    glVertex2f(left + panelWidth, top);
+    glVertex2f(left + panelWidth, top - panelHeight);
+    glVertex2f(left, top - panelHeight);
+    RenderEnd();
+
+    const int size = RLObservation::GLOBAL_GRID_SIZE;
+    const float cellWidth = panelWidth / size;
+    const float cellHeight = panelHeight / size;
+
+    const float colours[5][3] = {
+        {1.0f, 0.2f, 0.2f}, // Boundary: red
+        {0.2f, 0.4f, 1.0f}, // Own trail: blue
+        {1.0f, 0.5f, 0.0f}, // Opponent trail: orange
+        {0.2f, 1.0f, 0.2f}, // Own position: green
+        {1.0f, 1.0f, 0.0f}  // Opponent position: yellow
+    };
+
+    for (int channel = 0;
+        channel < RLObservation::GLOBAL_CHANNEL_COUNT;
+        ++channel)
+    {
+        glColor3f(
+            colours[channel][0],
+            colours[channel][1],
+            colours[channel][2]
+        );
+
+        BeginQuads();
+
+        for (int row = 0; row < size; ++row)
+        {
+            for (int column = 0; column < size; ++column)
+            {
+                const int index =
+                    channel * size * size + row * size + column;
+
+                if (globalGrid[index] == 0)
+                {
+                    continue;
+                }
+
+                const float x = left + column * cellWidth;
+                const float y = top - row * cellHeight;
+
+                glVertex2f(x, y);
+                glVertex2f(x + cellWidth, y);
+                glVertex2f(x + cellWidth, y - cellHeight);
+                glVertex2f(x, y - cellHeight);
+            }
+        }
+
+        RenderEnd();
+    }
+    
+    glMatrixMode(GL_MODELVIEW);
+    glPopMatrix();
+
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+
+    glPopAttrib();
+}
+
 void gCycle::SoundMix(Uint8 *dest,unsigned int len,
                       int viewer,REAL rvol,REAL lvol){
     if (Alive()){
