@@ -8,6 +8,11 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace RLConfig
+{
+    bool HUMAN_CONTROL = false;
+}
+
 namespace
 {
     constexpr std::size_t MAX_IPC_MESSAGE_BYTES = 1024 * 1024;

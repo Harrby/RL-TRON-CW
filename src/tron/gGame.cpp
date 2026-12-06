@@ -3965,8 +3965,26 @@ void gGame::Timestep(REAL time,bool cam){
                 scalars.end()
             );
 
-            // Convert to json
             json msg;
+
+            cycle->EnableRLControl();
+
+            const bool humanControl = RLConfig::HUMAN_CONTROL;
+            int humanAction = 0;
+
+            if (humanControl)
+            {
+                humanAction = cycle->ConsumeHumanAction();
+            }
+            else
+            {
+                cycle->ClearHumanAction();
+            }
+
+            msg["human_control"] = humanControl;
+            msg["human_action"] = humanAction;
+
+            // Convert to json
             msg["mode"] = "GET_ACTION";
             msg["episode_id"] = rlEpisodeId;
             msg["step_id"] = rlLastStepId;
@@ -4021,11 +4039,11 @@ void gGame::Timestep(REAL time,bool cam){
             }
             else if (action == 1 && cycle->CanMakeTurn(-1))
             {
-                cycle->Act(&gCycle::se_turnLeft, 1);
+                cycle->ApplyRLAction(action);
             }
             else if (action == 2 && cycle->CanMakeTurn(1))
             {
-                cycle->Act(&gCycle::se_turnRight, 1);
+                cycle->ApplyRLAction(action);
             }
 
             
@@ -4688,6 +4706,36 @@ bool simplify_grid=1;
 #endif
 
 #ifndef DEDICATED
+
+// Switch between AI control and human demonstrations.
+static uActionGlobal rlToggleHumanControl("RL_TOGGLE_HUMAN_CONTROL");
+
+static bool rlToggleHumanControlFunc(REAL value)
+{
+    static bool wasPressed = false;
+    const bool pressed = value > 0;
+
+    if (pressed && !wasPressed)
+    {
+        RLConfig::HUMAN_CONTROL = !RLConfig::HUMAN_CONTROL;
+
+        con << (
+            RLConfig::HUMAN_CONTROL
+                ? "RL control: HUMAN\n"
+                : "RL control: AI\n"
+        );
+    }
+
+    wasPressed = pressed;
+    return true;
+}
+
+static uActionGlobalFunc rlToggleHumanControlBinding(
+    &rlToggleHumanControl,
+    &rlToggleHumanControlFunc,
+    true
+);
+
 // mouse grab toggling
 static uActionGlobal togglemousegrab( "TOGGLE_MOUSEGRAB" );
 static bool togglemousegrab_func(REAL x){

@@ -41,6 +41,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "gCycleMovement.h"
 
+#include <deque>
+
 class rModel;
 class gTextureCycle;
 class eSoundPlayer;
@@ -327,6 +329,41 @@ public:
     const eTempEdge* Edge();
     const gPlayerWall* CurrentWall();
     // const gPlayerWall* LastWall();
+
+
+    private:
+    bool rlControlActive_ = false;
+    bool rlApplyingAction_ = false;
+    std::deque<int> rlHumanTurns_;
+
+    public:
+        void EnableRLControl()
+        {
+            rlControlActive_ = true;
+        }
+
+        void ClearHumanAction()
+        {
+            rlHumanTurns_.clear();
+        }
+
+        int ConsumeHumanAction()
+        {
+            if (rlHumanTurns_.empty())
+                return 0;
+
+            const int action = rlHumanTurns_.front();
+            const int direction = action == 1 ? -1 : 1;
+
+            if (!CanMakeTurn(direction))
+                return 0; // Wait; don't discard the queued turn.
+
+            rlHumanTurns_.pop_front();
+            return action;
+        }
+
+        void ApplyRLAction(int action);
+
     std::vector<float> getSensorValues();
 #ifndef DEDICATED
     virtual void Render(const eCamera *cam);

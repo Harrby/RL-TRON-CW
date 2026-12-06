@@ -78,7 +78,7 @@ if __name__ == "__main__":
     checkpoint_path = (
         Path(__file__).resolve().parent
         / "checkpoints"
-        / f"{AGENT_TYPE}_16sensors_bridge_v2.pt"
+        / "sensor_baseline_v1.pt"
     )
 
     agent.load(checkpoint_path)
@@ -231,7 +231,10 @@ if __name__ == "__main__":
                         # 4. Choose the next action
                         # -----------------------------------------
 
-                        action = agent.act(state, explore=not EVALUATE)
+                        if obj.get("human_control", False):
+                            action = int(obj["human_action"])
+                        else:
+                            action = agent.act(state, explore=not EVALUATE)
 
                         available = state["available_actions"]
 
