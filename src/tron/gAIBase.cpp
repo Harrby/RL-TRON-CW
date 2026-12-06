@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#include "RL_config.h"
 #include "gAIBase.h"
 #include "gArena.h"
 #include "eGrid.h"
@@ -2939,6 +2940,13 @@ void gAIPlayer::Timestep(REAL time){
     if (!character)
     {
         st_Breakpoint();
+        return;
+    }
+
+    // When playing against the DQN, let Python control the AI cycle.
+    if (RLConfig::PLAY_VS_HUMAN)
+    {
+        lastTime = time;
         return;
     }
 

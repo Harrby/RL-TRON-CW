@@ -24,8 +24,8 @@ namespace RLConfig {
     constexpr double LOCAL_GRID_WIDTH = 32.0f;         // The actual width and height of the grid in world units (provisional)
     constexpr double LOCAL_GRID_FORWARD_OFFSET = 4.0f; // Offset of the local grid centre ahead of the cycle (in world units).
 
-    constexpr bool DEBUG_DRAW_LOCAL_GRID = true;      // Enable drawing the local observation grid in-game
-    constexpr bool DEBUG_DRAW_GLOBAL_GRID = true;
+    constexpr bool DEBUG_DRAW_LOCAL_GRID = false;      // Enable drawing the local observation grid in-game
+    constexpr bool DEBUG_DRAW_GLOBAL_GRID = false;
     constexpr bool DEBUG_DRAW_RAYS = true;            // Enable drawing the raycast sensors in-game
     constexpr float DEBUG_GRID_HEIGHT = -0.1f;
 
@@ -36,6 +36,8 @@ namespace RLConfig {
     // Scalar observation normalisation
     constexpr float SCALAR_SPEED_SCALE = 50.0f;
     constexpr float SCALAR_POSITION_SCALE = 100.0f;
+
+    constexpr bool PLAY_VS_HUMAN = false;
 
     const int PORT = 9999;
     const char* const IP_ADDR = "127.0.0.1";
