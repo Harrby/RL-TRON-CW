@@ -3850,22 +3850,36 @@ void gGame::Timestep(REAL time,bool cam){
     // Just set this condition to TRUE if you want to do it every update and weep.
     if (floor(time*transitionRate) - floor(lastTimeTimestep*transitionRate)) {
         gCycle* cycle = nullptr;
+        ePlayerNetID* controlledPlayer = player ? player->netPlayer : nullptr;
 
-        if (player && player->netPlayer)
+        // In human-vs-RL mode, control the AI player instead.
+        if (RLConfig::PLAY_VS_HUMAN)
         {
-            cycle = dynamic_cast<gCycle*>(
-                player->netPlayer->Object()
-            );
+            controlledPlayer = nullptr;
+
+            for (int i = 0; i < se_PlayerNetIDs.Len(); ++i)
+            {
+                gAIPlayer* ai = dynamic_cast<gAIPlayer*>(se_PlayerNetIDs(i));
+
+                if (ai)
+                {
+                    controlledPlayer = ai;
+                    break;
+                }
+            }
         }
 
-        // Check whether the controlled player still has a living enemy team to compete against.
-        eTeam* ownTeam = nullptr;
+        if (controlledPlayer)
+        {
+            cycle = dynamic_cast<gCycle*>(controlledPlayer->Object());
+        }
+
+        // Find the RL-controlled player's team.
+        eTeam* ownTeam = controlledPlayer
+            ? controlledPlayer->CurrentTeam()
+            : nullptr;
+
         bool enemyAlive = false;
-
-        if (player && player->netPlayer)
-        {
-            ownTeam = player->netPlayer->CurrentTeam();
-        }
 
         if (ownTeam)
         {

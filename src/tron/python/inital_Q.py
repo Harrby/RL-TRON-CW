@@ -133,7 +133,7 @@ class DoubleQNetwork:
 
         self.learning_updates+=1
 
-        if self.learning_updates % 250 == 0:
+        if self.learning_updates % 500 == 0:
             self.target_network.load_state_dict(self.online_network.state_dict())
 
         return loss.item()
