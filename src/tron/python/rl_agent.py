@@ -13,7 +13,6 @@ from pathlib import Path
 
 AGENT_TYPE = "double_dqn"  # "dummy" or "double_dqn" atm
 EVALUATE = False
-DEBUG_OBSERVATIONS = True
 
 # An agent that just turns right if it gets close to a wall
 class DumbAgent():
@@ -78,7 +77,7 @@ if __name__ == "__main__":
     checkpoint_path = (
         Path(__file__).resolve().parent
         / "checkpoints"
-        / "sensor_baseline_v1.pt"
+        / "full_observation_3step_v1.pt"
     )
 
     agent.load(checkpoint_path)
@@ -132,7 +131,7 @@ if __name__ == "__main__":
             progress["episode_steps"] = 0
             progress["episode_return"] = 0.0
 
-        if not EVALUATE and progress["completed"] % 1000 == 0:
+        if not EVALUATE and progress["completed"] % 10000 == 0:
             agent.save(checkpoint_path)
 
     while True:
@@ -258,16 +257,6 @@ if __name__ == "__main__":
                             "reward_received": False,
                         }
 
-                        # -----------------------------------------
-                        # 5. Optional progress logging
-                        # -----------------------------------------
-
-                        if DEBUG_OBSERVATIONS and obj["step_id"] % 25 == 0:
-                            previous_reward = (
-                                f"{completed_previous['reward']:.2f}"
-                                if completed_previous is not None
-                                else "N/A"
-                            )
 
                         # Return the chosen action to C++
                         client.sendall(str(action).encode("utf-8"))

@@ -3983,7 +3983,9 @@ void gGame::Timestep(REAL time,bool cam){
 
             cycle->EnableRLControl();
 
-            const bool humanControl = RLConfig::HUMAN_CONTROL;
+            const bool humanControl =
+                RLConfig::HUMAN_CONTROL && !RLConfig::PLAY_VS_HUMAN;
+                
             int humanAction = 0;
 
             if (humanControl)

@@ -2575,6 +2575,10 @@ void gAIPlayer::EmergencyCloseCombat( ThinkData & data )
 
 void gAIPlayer::RightBeforeDeath(int triesLeft) // is called right before the vehicle gets destroyed.
 {
+    // Python controls the AI cycle when playing against a human.
+    if (RLConfig::PLAY_VS_HUMAN)
+        return;
+
     if ( nCLIENT == sn_GetNetState() )
         return;
 

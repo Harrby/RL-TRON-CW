@@ -26,15 +26,15 @@ namespace RLConfig {
 
     constexpr bool DEBUG_DRAW_LOCAL_GRID = false;      // Enable drawing the local observation grid in-game
     constexpr bool DEBUG_DRAW_GLOBAL_GRID = false;
-    constexpr bool DEBUG_DRAW_RAYS = true;            // Enable drawing the raycast sensors in-game
+    constexpr bool DEBUG_DRAW_RAYS = false;            // Enable drawing the raycast sensors in-game
     constexpr float DEBUG_GRID_HEIGHT = -0.1f;
 
     // Runtime switch: false = AI control, true = human demonstrations.
     extern bool HUMAN_CONTROL;
 
-    constexpr float STEP_REWARD = 0.0f; // Reward applied once for each agent decision
-    constexpr float WIN_REWARD = 1.0f;
-    constexpr float LOSS_REWARD = -1.0f;
+    constexpr float STEP_REWARD = -0.001f; // Reward applied once for each agent decision
+    constexpr float WIN_REWARD = 10.0f;
+    constexpr float LOSS_REWARD = -10.0f;
  
     // Scalar observation normalisation
     constexpr float SCALAR_SPEED_SCALE = 50.0f;
