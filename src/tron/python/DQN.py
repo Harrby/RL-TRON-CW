@@ -89,7 +89,11 @@ class DoubleQNetwork:
         self.memory = deque(maxlen=10000)
         self.batch_size = 32
         self.learning_starts = 1000
-        self.gamma = 0.99
+        self.gamma = 0.995
+
+        # Combine consecutive rewards before storing a replay sample.
+        self.n_steps = 3
+        self.n_step_buffer = deque()
 
         self.environment_steps = 0
         self.learning_updates = 0
@@ -122,6 +126,36 @@ class DoubleQNetwork:
             q_values =  q_values.masked_fill(~action_mask, float("-inf"))
 
             return q_values.argmax(dim=1).item()
+    
+
+    def store_n_step_transition(self):
+        """Store one combined sample starting at the oldest transition."""
+        state, action, _, _, _ = self.n_step_buffer[0]
+
+        total_reward = 0.0
+        discount = 1.0
+        next_state = None
+        terminated = False
+
+        for index, transition in enumerate(self.n_step_buffer):
+            _, _, reward, next_state, terminated = transition
+
+            total_reward += discount * reward
+            discount *= self.gamma
+
+            if terminated or index + 1 >= self.n_steps:
+                break
+
+        self.memory.append((
+            state,
+            action,
+            total_reward,
+            next_state,
+            terminated,
+            discount,
+        ))
+
+        self.n_step_buffer.popleft()
 
 
     # add observed transitions to the memory array
@@ -139,7 +173,15 @@ class DoubleQNetwork:
         elif next_state is None:
             raise ValueError("Nonterminal transition needs a next state")
         
-        self.memory.append((state, int(action), float(reward), next_state, bool(terminated)))
+        self.n_step_buffer.append(
+            (state, int(action), float(reward), next_state, bool(terminated))
+        )
+
+        if terminated:
+            while self.n_step_buffer:
+                self.store_n_step_transition()
+        elif len(self.n_step_buffer) >= self.n_steps:
+            self.store_n_step_transition()
 
         self.environment_steps += 1
 
@@ -155,7 +197,8 @@ class DoubleQNetwork:
         # put everything to cpu/gpu, predict q values and calculate loss
         batch = random.sample(self.memory, self.batch_size)
 
-        states, actions, rewards, next_states, terminated = zip(*batch)
+        states, actions, rewards, next_states, terminated, discounts = zip(*batch)
+        discounts = torch.tensor(discounts, dtype=torch.float32, device=self.device)
 
         def stack_inputs(observations):
             return(
@@ -191,7 +234,7 @@ class DoubleQNetwork:
             next_q = next_target_q.gather(1, next_actions).squeeze(1)
 
             next_q = next_q.masked_fill(terminated, 0.0)
-            targets = rewards + self.gamma * next_q
+            targets = rewards + discounts * next_q
         
         loss = nn.functional.smooth_l1_loss(predicted_q, targets)
 

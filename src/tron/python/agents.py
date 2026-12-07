@@ -60,7 +60,9 @@ class DoubleDQNAgent:
         # The current bridge omits the final observation at truncation.
         # Exclude these samples rather than incorrectly treating them
         # as deaths or connecting them to the next episode.
+
         if truncated and next_state is None:
+            self.model.n_step_buffer.clear()
             return {
                 "skipped": "truncation missing final observation"
             }

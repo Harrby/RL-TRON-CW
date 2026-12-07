@@ -26,7 +26,7 @@ namespace RLConfig {
 
     constexpr bool DEBUG_DRAW_LOCAL_GRID = false;      // Enable drawing the local observation grid in-game
     constexpr bool DEBUG_DRAW_GLOBAL_GRID = false;
-    constexpr bool DEBUG_DRAW_RAYS = true;            // Enable drawing the raycast sensors in-game
+    constexpr bool DEBUG_DRAW_RAYS = false;            // Enable drawing the raycast sensors in-game
     constexpr float DEBUG_GRID_HEIGHT = -0.1f;
 
     // Runtime switch: false = AI control, true = human demonstrations.

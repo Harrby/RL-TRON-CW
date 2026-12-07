@@ -77,7 +77,7 @@ if __name__ == "__main__":
     checkpoint_path = (
         Path(__file__).resolve().parent
         / "checkpoints"
-        / "full_observation_v1.pt"
+        / "full_observation_3step_v1.pt"
     )
 
     agent.load(checkpoint_path)
