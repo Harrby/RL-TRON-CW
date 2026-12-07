@@ -30,7 +30,7 @@ class QNetwork(nn.Module):
 
 
 class FullObservationQNetwork(nn.Module):
-    def __init__(self, num_features=33, num_actions=3):
+    def __init__(self, num_features=36, num_actions=3):
         super().__init__()
 
         self.feature_encoder = nn.Sequential(
@@ -77,7 +77,7 @@ class DoubleQNetwork:
         self.num_actions = num_actions
 
         # Online predicts, target evaluates choice
-        self.online_network = FullObservationQNetwork(num_features = num_sensors+9, num_actions=num_actions).to(self.device)
+        self.online_network = FullObservationQNetwork(num_features = num_sensors+12, num_actions=num_actions).to(self.device)
         self.target_network = deepcopy(self.online_network)
 
         self.target_network.requires_grad_(False)
@@ -268,9 +268,9 @@ class DoubleQNetwork:
             "gamma": self.gamma,
             "batch_size": self.batch_size,
             "learning_starts": self.learning_starts,
-            "observation_version" : 1,
+            "observation_version" : 2,
             "network_type": "full_observation",
-            "num_features" : 33,
+            "num_features" : 36,
             "local_grid_shape" : (4, 64, 64),
             "global_grid_shape" : (5, 32, 32)
         }
@@ -298,9 +298,9 @@ class DoubleQNetwork:
         checkpoint = torch.load(filename, map_location="cpu", weights_only=False)
 
         expected_format = {
-            "observation_version": 1,
+            "observation_version": 2,
             "network_type": "full_observation",
-            "num_features": 33,
+            "num_features": 36,
             "local_grid_shape": (4, 64, 64),
             "global_grid_shape": (5, 32, 32),
         }

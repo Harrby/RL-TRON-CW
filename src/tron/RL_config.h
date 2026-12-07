@@ -32,7 +32,7 @@ namespace RLConfig {
     // Runtime switch: false = AI control, true = human demonstrations.
     extern bool HUMAN_CONTROL;
 
-    constexpr float STEP_REWARD = -0.001f; // Reward applied once for each agent decision
+    constexpr float STEP_REWARD = 0.0f; // Reward applied once for each agent decision
     constexpr float WIN_REWARD = 10.0f;
     constexpr float LOSS_REWARD = -10.0f;
  

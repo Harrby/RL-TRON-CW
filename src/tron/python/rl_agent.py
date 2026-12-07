@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 AGENT_TYPE = "double_dqn"  # "dummy" or "double_dqn" atm
-EVALUATE = True
+EVALUATE = False
 
 # An agent that just turns right if it gets close to a wall
 class DumbAgent():
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     checkpoint_path = (
         Path(__file__).resolve().parent
         / "checkpoints"
-        / "full_observation_3step_v1.pt"
+        / "full_observation_3step_territory_v2.pt"
     )
 
     agent.load(checkpoint_path)
