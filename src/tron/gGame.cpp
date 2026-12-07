@@ -1498,6 +1498,28 @@ void init_game_objects(eGrid *grid){
 
         int spawnPointsUsed = 0;
 
+        auto& random = tRandomizer::GetInstance();
+
+        const bool useCloseStart =
+            RLConfig::CLOSE_ENCOUNTER_STARTS &&
+            !RLConfig::PLAY_VS_HUMAN &&
+            sn_GetNetState() == nSTANDALONE &&
+            eTeam::teams.Len() == 2 &&
+            eTeam::teams(0)->NumPlayers() == 1 &&
+            eTeam::teams(1)->NumPlayers() == 1 &&
+            random.Get(4) == 0;
+
+        REAL side = 1.0;
+        REAL laneGap = 3.0;
+        REAL lead = 8.0;
+
+        if (useCloseStart)
+        {
+            side = random.Get(2) == 0 ? -1.0 : 1.0;
+            laneGap = 2.5 + random.Get();
+            lead = 7.0 + 2.0 * random.Get();
+        }
+
         for(int t=eTeam::teams.Len()-1;t>=0;t--)
         {
             eTeam *team = eTeam::teams(t);
@@ -1558,6 +1580,29 @@ void init_game_objects(eGrid *grid){
                     //                std::cout << "spawning player " << pni->name << '\n';
 #endif
                     spawn->Spawn(pos,dir);
+
+                    if (useCloseStart)
+                    {
+                        const auto bounds = RLObservation::ReadArenaBounds();
+
+                        if (bounds.maxX - bounds.minX >= 40.0 &&
+                            bounds.maxY - bounds.minY >= 24.0)
+                        {
+                            const REAL centreX =
+                                (bounds.minX + bounds.maxX) / 2.0;
+                            const REAL botY = bounds.minY + 8.0;
+
+                            if (pni->IsHuman())
+                                pos = eCoord(centreX - side * laneGap / 3.0,
+                                             botY + lead);
+                            else
+                                pos = eCoord(centreX + side * 2.0 * laneGap / 3.0,
+                                             botY);
+
+                            dir = eCoord(0.0, 1.0);
+                        }
+                    }
+
                     pni->Greet();
                     cycle = new gCycle(grid, pos, dir, pni);
                     pni->ControlObject(cycle);

@@ -41,6 +41,7 @@ namespace RLConfig {
     constexpr float SCALAR_POSITION_SCALE = 100.0f;
 
     constexpr bool PLAY_VS_HUMAN = false;
+    constexpr bool CLOSE_ENCOUNTER_STARTS = true;
 
     const int PORT = 9999;
     const char* const IP_ADDR = "127.0.0.1";
