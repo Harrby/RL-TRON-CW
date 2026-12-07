@@ -78,7 +78,7 @@ if __name__ == "__main__":
     checkpoint_path = (
         Path(__file__).resolve().parent
         / "checkpoints"
-        / "sensor_baseline_v1.pt"
+        / "full_observation_v1.pt"
     )
 
     agent.load(checkpoint_path)
@@ -132,7 +132,7 @@ if __name__ == "__main__":
             progress["episode_steps"] = 0
             progress["episode_return"] = 0.0
 
-        if not EVALUATE and progress["completed"] % 1000 == 0:
+        if not EVALUATE and progress["completed"] % 10000 == 0:
             agent.save(checkpoint_path)
 
     while True:

@@ -5,7 +5,7 @@ def prepare_observations(observation):
 
     sensors = torch.tensor(observation["sensors"], dtype=torch.float32)
 
-    scalars = torch.tensor(observation["scalars"], dtype=torch.flat32)
+    scalars = torch.tensor(observation["scalars"], dtype=torch.float32)
 
     if sensors.shape != (24,):
         raise ValueError(f"Expected 24 sensors, gor {sensors.shape}")
@@ -18,9 +18,9 @@ def prepare_observations(observation):
     if not torch.isfinite(features).all().item():
         raise ValueError("Sensors or scalars contain invalid numbers")
 
-    local_grid = torch.tensor(observation["available_actions"], dtype=torch.uint8)
+    local_grid = torch.tensor(observation["local_grid"], dtype=torch.uint8).reshape(4,64,64)
 
-    global_grid = torch.tensor(observation["global_grid"], dtype=torch.uint8)   
+    global_grid = torch.tensor(observation["global_grid"], dtype=torch.uint8).reshape(5,32,32)
 
     available_actions = torch.tensor(observation["available_actions"], dtype = torch.bool)
 

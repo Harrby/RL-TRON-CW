@@ -27,8 +27,10 @@ class QNetwork(nn.Module):
     def forward(self, sensors):
         return self.network(sensors)
 
+
+
 class FullObservationQNetwork(nn.Module):
-    def __init_(self, num_features=33, num_actions=3):
+    def __init__(self, num_features=33, num_actions=3):
         super().__init__()
 
         self.feature_encoder = nn.Sequential(
@@ -36,9 +38,8 @@ class FullObservationQNetwork(nn.Module):
             nn.ReLU(),
         )
 
-
         self.local_encoder = self.make_grid_encoder(channels=4)
-        self.global_encoder = self.make_grid_encoder(chanells=5)
+        self.global_encoder = self.make_grid_encoder(channels=5)
 
         self.action_head = nn.Sequential(
             nn.Linear(64 + 128 + 128, 128),
@@ -52,6 +53,7 @@ class FullObservationQNetwork(nn.Module):
             nn.Conv2d(channels, 16, kernel_size=3, stride=2, padding =1),
             nn.ReLU(),
             nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1),
+            nn.ReLU(),
             nn.AdaptiveAvgPool2d((4,4)),
             nn.Flatten(),
             nn.Linear(32*4*4, 128),
@@ -61,7 +63,7 @@ class FullObservationQNetwork(nn.Module):
     def forward(self, features, local_grid, global_grid):
         feature_embedding = self.feature_encoder(features.float())
         local_embedding = self.local_encoder(local_grid.float())
-        global_embedding = self.global_encoder(global_grid)
+        global_embedding = self.global_encoder(global_grid.float())
 
         combined = torch.cat((feature_embedding, local_embedding, global_embedding), dim=1)
 
@@ -69,13 +71,13 @@ class FullObservationQNetwork(nn.Module):
 
 
 class DoubleQNetwork:
-    def __init__(self, num_sensors=16, num_actions=3):
+    def __init__(self, num_sensors=24, num_actions=3):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.num_sensors = num_sensors
         self.num_actions = num_actions
 
         # Online predicts, target evaluates choice
-        self.online_network = QNetwork(num_sensors, num_actions).to(self.device)
+        self.online_network = FullObservationQNetwork(num_features = num_sensors+9, num_actions=num_actions).to(self.device)
         self.target_network = deepcopy(self.online_network)
 
         self.target_network.requires_grad_(False)
@@ -83,9 +85,9 @@ class DoubleQNetwork:
 
         self.optimiser = torch.optim.Adam(self.online_network.parameters(), lr=1e-3)
 
-        # Currently runs for 50,000 steps before epsilon becomes fixed at 5%
-        self.memory = deque(maxlen=50000)
-        self.batch_size = 64
+        # Currently runs for 10,000 steps before epsilon becomes fixed at 5%
+        self.memory = deque(maxlen=10000)
+        self.batch_size = 32
         self.learning_starts = 1000
         self.gamma = 0.99
 
@@ -93,50 +95,54 @@ class DoubleQNetwork:
         self.learning_updates = 0
 
     def epsilon(self):
-        epsilon_decay = min(self.environment_steps/ 50000, 1.0)
+        epsilon_decay = min(self.environment_steps/ 10000, 1.0)
         return 1.00 - 0.95*epsilon_decay
 
     # picks best action available (epsilon greedy)
-    def get_action(self, state):
+    def get_action(self, state, explore=True):
+
         mask = state["available_actions"]
-        allowed = [i for i, available in enumerate(mask) if available]
+        allowed = [i for i, available in enumerate(mask.tolist()) if available]
 
-        exploring = random.random() < self.epsilon()
-
-        if exploring:
+        if explore and random.random() < self.epsilon():
             weights = [0.90, 0.05, 0.05]
-            action = random.choices(allowed, weights=[weights[i] for i in allowed])[0]
-        else:
-            sensors = torch.tensor(
-                state["sensors"],
-                dtype=torch.float32,
-                device=self.device
-            ).unsqueeze(0)
+            return random.choices(allowed, weights=[weights[i] for i in allowed],)[0]
 
-            with torch.no_grad():
-                q_values = self.online_network(sensors)
+        features = state["features"].unsqueeze(0).to(self.device)
+        local_grid = state["local_grid"].unsqueeze(0).to(self.device)   
+        global_grid = state["global_grid"].unsqueeze(0).to(self.device)
+        action_mask = mask.unsqueeze(0).to(self.device)
 
-                mask_tensor = torch.tensor(
-                    mask, dtype=torch.bool, device=self.device
-                ).unsqueeze(0)
+        with torch.no_grad():
+            q_values = self.online_network(features, local_grid, global_grid)
 
-                q_values = q_values.masked_fill(~mask_tensor, float("-inf"))
-                action = q_values.argmax(dim=1).item()
+            q_values =  q_values.masked_fill(~action_mask, float("-inf"))
 
-        return action
+            return q_values.argmax(dim=1).item()
+
 
     # add observed transitions to the memory array
-    def observe(self, sensors, action, reward, next_sensors, terminated, next_available_actions):
-        if terminated:
-            next_sensors = [0.0] * self.num_sensors
-            next_available_actions = [True, False, False]
+    def observe(self, state, action, reward, next_state, terminated):
 
-        self.memory.append((tuple(sensors), int(action), float(reward), tuple(next_sensors), bool(terminated), tuple(next_available_actions)))
-        self.environment_steps +=1
+        if terminated:
+            # Placeholder input: terminal transition do not bootstrap
+            next_state = {
+                "features" : torch.zeros_like(state["features"]),
+                "local_grid": torch.zeros_like(state["local_grid"]),
+                "global_grid" : torch.zeros_like(state["global_grid"]),
+                "available_actions": torch.tensor([True, False, False], dtype=torch.bool)
+            }
+
+        elif next_state is None:
+            raise ValueError("Nonterminal transition needs a next state")
+        
+        self.memory.append((state, int(action), float(reward), next_state, bool(terminated)))
+
+        self.environment_steps += 1
 
         if len(self.memory) < self.learning_starts:
             return None
-
+        
         if self.environment_steps % 5 != 0:
             return None
 
@@ -145,35 +151,54 @@ class DoubleQNetwork:
     def learn(self):
         # put everything to cpu/gpu, predict q values and calculate loss
         batch = random.sample(self.memory, self.batch_size)
-        states, actions, rewards, next_states, terminated, next_masks = zip(*batch)
 
-        states = torch.tensor(states, dtype=torch.float32, device=self.device)
-        actions = torch.tensor(actions, dtype=torch.long, device=self.device)
-        rewards = torch.tensor(rewards, dtype=torch.float32, device=self.device)
-        next_states = torch.tensor(next_states, dtype=torch.float32, device=self.device)
-        terminated = torch.tensor(terminated, dtype=torch.bool, device=self.device)
-        next_masks = torch.tensor(next_masks, dtype=torch.bool, device=self.device)
+        states, actions, rewards, next_states, terminated = zip(*batch)
 
-        predicted_q = self.online_network(states).gather(1, actions.unsqueeze(1)).squeeze(1)
+        def stack_inputs(observations):
+            return(
+                torch.stack([obs["features"] for obs in observations]).to(self.device),
+                torch.stack([obs["local_grid"] for obs in observations]).to(self.device),
+                torch.stack([obs["global_grid"] for obs in observations]).to(self.device)
+            )
+
+        state_inputs = stack_inputs(states)
+        next_state_inputs = stack_inputs(next_states)
+
+        actions = torch.tensor(actions, dtype=torch.long, device = self.device)
+        rewards = torch.tensor(rewards, dtype=torch.float32, device = self.device)
+        terminated = torch.tensor(terminated, dtype=torch.bool, device = self.device)
+
+        next_masks = torch.stack([obs["available_actions"] for obs in next_states]).to(self.device)
+
+        # predicted value of the action actually taken:
+
+        predicted_q = self.online_network(*state_inputs)
+        predicted_q = predicted_q.gather(1, actions.unsqueeze(1)).squeeze(1)
 
         with torch.no_grad():
-            next_online_q = self.online_network(next_states)
+            #online network selects best legal next action
+
+            next_online_q = self.online_network(*next_state_inputs)
             next_online_q = next_online_q.masked_fill(~next_masks, float("-inf"))
+
             next_actions = next_online_q.argmax(dim=1, keepdim=True)
-            next_q = self.target_network(next_states).gather(1, next_actions).squeeze(1)
 
-        targets = (rewards + self.gamma * (~terminated).float() * next_q)
+            #Target network evaluates the selected action:
+            next_target_q = self.target_network(*next_state_inputs)
+            next_q = next_target_q.gather(1, next_actions).squeeze(1)
 
+            next_q = next_q.masked_fill(terminated, 0.0)
+            targets = rewards + self.gamma * next_q
+        
         loss = nn.functional.smooth_l1_loss(predicted_q, targets)
 
         self.optimiser.zero_grad()
         loss.backward()
         nn.utils.clip_grad_norm_(self.online_network.parameters(), max_norm=10.0)
         self.optimiser.step()
+        self.learning_updates += 1
 
-        self.learning_updates+=1
-
-        if self.learning_updates % 500 == 0:
+        if self.learning_updates % 250 == 0:
             self.target_network.load_state_dict(self.online_network.state_dict())
 
         return loss.item()
@@ -197,6 +222,11 @@ class DoubleQNetwork:
             "gamma": self.gamma,
             "batch_size": self.batch_size,
             "learning_starts": self.learning_starts,
+            "observation_version" : 1,
+            "network_type": "full_observation",
+            "num_features" : 33,
+            "local_grid_shape" : (4, 64, 64),
+            "global_grid_shape" : (5, 32, 32)
         }
 
         temporary = filename.with_suffix(".tmp")
@@ -220,6 +250,24 @@ class DoubleQNetwork:
 
         # load a checkpoint created by this program.
         checkpoint = torch.load(filename, map_location="cpu", weights_only=False)
+
+        expected_format = {
+            "observation_version": 1,
+            "network_type": "full_observation",
+            "num_features": 33,
+            "local_grid_shape": (4, 64, 64),
+            "global_grid_shape": (5, 32, 32),
+        }
+
+        for key, expected in expected_format.items():
+            actual = checkpoint.get(key)
+
+            if actual != expected:
+                raise ValueError(
+                    f"Incompatible checkpoint: {key} is {actual!r}, "
+                    f"expected {expected!r}. "
+                    "Use a new checkpoint filename for this architecture."
+                )
 
         if (checkpoint["num_sensors"] != self.num_sensors or checkpoint["num_actions"] != self.num_actions):
             raise ValueError("Checkpoint sensor/action counts do not match")

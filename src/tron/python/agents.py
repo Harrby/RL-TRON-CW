@@ -1,5 +1,6 @@
 import torch
-from inital_Q import DoubleQNetwork
+from DQN import DoubleQNetwork
+from observations import prepare_observations
 
 
 class DummyAgent:
@@ -35,9 +36,9 @@ class DummyAgent:
 
 
 class DoubleDQNAgent:
-    """Adapts the existing sensor-only DoubleQNetwork."""
+    """Adapts the existing  ..."""
 
-    def __init__(self, num_sensors=16, num_actions=3):
+    def __init__(self, num_sensors=24, num_actions=3):
         self.torch = torch
         self.model = DoubleQNetwork(
             num_sensors=num_sensors,
@@ -46,36 +47,8 @@ class DoubleDQNAgent:
         self.num_sensors = num_sensors
 
     def act(self, observation, *, explore=True):
-        sensors = observation["sensors"]
-        available_actions = observation["available_actions"]
-
-        if len(sensors) != self.num_sensors:
-            raise ValueError(
-                f"Expected {self.num_sensors} sensors, got {len(sensors)}"
-            )
-
-        if explore:
-            return self.model.get_action(observation)
-
-        # Evaluation: choose the best AVAILABLE action
-        inputs = self.torch.tensor(
-            sensors,
-            dtype=self.torch.float32,
-            device=self.model.device,
-        ).unsqueeze(0)
-
-        mask = self.torch.tensor(
-            available_actions,
-            dtype=self.torch.bool,
-            device=self.model.device,
-        ).unsqueeze(0)
-
-        with self.torch.no_grad():
-            values = self.model.online_network(inputs)
-            masked_values = values.masked_fill(~mask, float("-inf"))
-
-        action = masked_values.argmax(dim=1).item()
-        return action
+        state = prepare_observations(observation)
+        return self.model.get_action(state, explore=explore)
 
     def observe(self, transition):
         truncated = bool(transition.get("truncated", False))
@@ -95,15 +68,11 @@ class DoubleDQNAgent:
         if not terminated and next_state is None:
             raise ValueError("Nonterminal transition needs a next state")
 
-        loss = self.model.observe(
-            transition["state"]["sensors"],
-            transition["action"],
-            transition["reward"],
-            None if terminated else next_state["sensors"],
-            terminated,
-            [True, False, False] if terminated
-            else next_state["available_actions"],
-        )
+        state = prepare_observations(transition["state"])
+
+        prepared_next_state = (None if terminated else prepare_observations(next_state))
+
+        loss = self.model.observe(state, transition["action"], transition["reward"], prepared_next_state, terminated,)
 
         return {
             "steps": self.model.environment_steps,
