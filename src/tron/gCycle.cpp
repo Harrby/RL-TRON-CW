@@ -4071,6 +4071,65 @@ static bool sg_TrailGlass()
 }
 #endif
 
+// getSensorValues()
+// Collects the sensor values in the same way as before but without rendering them
+std::vector<float> gCycle::getSensorValues() {
+    // Ray attributes
+    float raySize = RLConfig::RAY_SIZE;
+    int n_rays = RLConfig::N_RAYS;
+
+    // float* sensorValues = new float[n_rays];
+    std::vector<float> sensorValues(n_rays);
+
+    // Cast a ray for each of our rays.
+    for (int i=0; i< n_rays; i++) {
+        // Choose theta to range from [-angle/2,angle/2], and get that fan distribution effect
+        float ray_placement = static_cast<float>(i) / static_cast<float>(n_rays) - 0.5f;
+
+        //((static_cast<float>(i) +1.)/(static_cast<float>(n_rays)+1.)) - 0.5;
+        float theta = ray_placement * RLConfig::FAN_ANGLE; // Amount to rotate the ray
+
+        //--------------- Sensor collision----------------
+        // 1. Rotate the ray.
+        eCoord rayStart =  pos;
+        eCoord rayVec(
+            dir.x*std::cos(theta) - dir.y*std::sin(theta),
+            dir.x*std::sin(theta) + dir.y*std::cos(theta)
+        ); // rayVec=dir.rotate(theta) about y axis
+
+
+        // 2. Create sensor
+        eSensor sensor(this, rayStart, rayVec);
+        sensor.detect(raySize);
+
+        // if (i == n_rays / 2)
+        // {
+        //     static int samples = 0;
+
+        //     if (++samples % 5 == 0)
+        //     {
+        //         std::cout
+        //             << "[RAY CHECK] pos=(" << pos.x << "," << pos.y << ")"
+        //             << " direction=(" << rayVec.x << "," << rayVec.y << ")"
+        //             << " direction_length=" << std::hypot(rayVec.x, rayVec.y)
+        //             << " raw_hit=" << sensor.hit
+        //             << " doubled_value=" << std::min(2.0f * sensor.hit, raySize) / raySize
+        //             << " normal_value=" << std::min(sensor.hit, raySize) / raySize
+        //             << std::endl;
+        //     }
+        // }
+
+        float hit = sensor.hit;
+        float t = std::max(0.0f, std::min(static_cast<float>(sensor.hit / raySize), 1.0f));
+
+        sensorValues[i] = t;
+    }
+
+
+
+    return sensorValues;
+}
+
 #ifndef DEDICATED
 // sets the GL_EMISSION material to the given fraction of the cycle's colour
 // (clamped to the colour itself), or clears it
@@ -4584,64 +4643,7 @@ void gCycleWallsDisplayListManager::RenderAll( eCamera const * camera, gCycle * 
 
 
 
-// getSensorValues()
-// Collects the sensor values in the same way as before but without rendering them
-std::vector<float> gCycle::getSensorValues() {
-    // Ray attributes
-    float raySize = RLConfig::RAY_SIZE;
-    int n_rays = RLConfig::N_RAYS;
 
-    // float* sensorValues = new float[n_rays];
-    std::vector<float> sensorValues(n_rays);
-
-    // Cast a ray for each of our rays.
-    for (int i=0; i< n_rays; i++) {
-        // Choose theta to range from [-angle/2,angle/2], and get that fan distribution effect
-        float ray_placement = static_cast<float>(i) / static_cast<float>(n_rays) - 0.5f;
-        
-        //((static_cast<float>(i) +1.)/(static_cast<float>(n_rays)+1.)) - 0.5; 
-        float theta = ray_placement * RLConfig::FAN_ANGLE; // Amount to rotate the ray 
-
-        //--------------- Sensor collision----------------
-        // 1. Rotate the ray. 
-        eCoord rayStart =  pos;
-        eCoord rayVec(
-            dir.x*std::cos(theta) - dir.y*std::sin(theta),
-            dir.x*std::sin(theta) + dir.y*std::cos(theta)
-        ); // rayVec=dir.rotate(theta) about y axis
-        
-
-        // 2. Create sensor
-        eSensor sensor(this, rayStart, rayVec);
-        sensor.detect(raySize);
-
-        // if (i == n_rays / 2)
-        // {
-        //     static int samples = 0;
-
-        //     if (++samples % 5 == 0)
-        //     {
-        //         std::cout
-        //             << "[RAY CHECK] pos=(" << pos.x << "," << pos.y << ")"
-        //             << " direction=(" << rayVec.x << "," << rayVec.y << ")"
-        //             << " direction_length=" << std::hypot(rayVec.x, rayVec.y)
-        //             << " raw_hit=" << sensor.hit
-        //             << " doubled_value=" << std::min(2.0f * sensor.hit, raySize) / raySize
-        //             << " normal_value=" << std::min(sensor.hit, raySize) / raySize
-        //             << std::endl;
-        //     }
-        // }
-        
-        float hit = sensor.hit;
-        float t = std::max(0.0f, std::min(static_cast<float>(sensor.hit / raySize), 1.0f));
-
-        sensorValues[i] = t;
-    }
-    
-
-
-    return sensorValues;
-}
 
 
 

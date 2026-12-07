@@ -102,8 +102,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rSDL.h"
 #include <SDL_thread.h>
 
-using json = nlohmann::json;
-
 #ifdef DEBUG
 #ifndef WIN32
 //#include <GL/xmesa>
@@ -112,6 +110,8 @@ using json = nlohmann::json;
 #endif
 #endif
 #endif
+
+using json = nlohmann::json;
 
 #ifdef DEBUG
 //#define CONNECTION_STRESS
@@ -1377,6 +1377,12 @@ int sg_NumUsers()
 {
     // return se_PlayerNetIDs.Len() ;
 #ifdef DEDICATED
+    if (sn_GetNetState() == nSTANDALONE)
+    {
+        ePlayer *player = ePlayer::PlayerConfig(0);
+        if (player && player->netPlayer)
+            return 1;
+    }
     return sn_NumUsers();
 #else
     return sn_NumUsers() + 1;
@@ -1755,6 +1761,10 @@ static tSettingItem<int> sg_dedicatedFPSConf( "DEDICATED_FPS", sg_dedicatedFPS )
 
 static REAL sg_dedicatedFPSIdleFactor = 2.0;
 static tSettingItem<REAL> sg_dedicatedFPSMinstepConf( "DEDICATED_FPS_IDLE_FACTOR", sg_dedicatedFPSIdleFactor );
+
+static bool sg_fastRLTraining = false;
+static tSettingItem<bool> sg_fastRLTrainingConf( "RL_FAST_TRAINING", sg_fastRLTraining );
+static constexpr double sg_fastRLTrainingStep = 1.0 / 80.0;
 #endif
 
 void s_Timestep(eGrid *grid, REAL time,bool cam){
@@ -1947,6 +1957,14 @@ void sg_SinglePlayerGame(){
 
     update_settings();
     ePlayerNetID::CompleteRebuild();
+
+#ifdef DEDICATED
+    // The dedicated build does not create a local rider through the viewports.
+    // Timestep uses local player zero for the Python-controlled cycle.
+    ePlayer *player = ePlayer::PlayerConfig(0);
+    player->netPlayer = tNEW(ePlayerNetID)(0);
+    player->netPlayer->FindDefaultTeam();
+#endif
 
     own_game( nSTANDALONE );
 }
@@ -3535,13 +3553,14 @@ void gGame::StateUpdate(){
                 Analysis(0);
 
                 // wait for external script to end its work if needed
-                REAL timeout = tSysTimeFloat() + sg_waitForExternalScriptTimeout;
+                const auto scriptTime = tFixedFrameClock::IsActive() ? tRealSysTimeFloat : tSysTimeFloat;
+                const double timeout = scriptTime() + sg_waitForExternalScriptTimeout;
                 if ( sg_waitForExternalScript )
                 {
                     sg_waitForExternalScriptWriter.write();
                     // REAL waitingSince = tSysTimeFloat();
                 }
-                while ( sg_waitForExternalScript && timeout > tSysTimeFloat())
+                while ( sg_waitForExternalScript && timeout > scriptTime())
                 {
                     sr_Read_stdin();
 
@@ -5085,7 +5104,8 @@ bool gGame::GameLoop(bool input){
             rSysDep::SwapGL();
         }
 #endif
-        tDelay( 10000 );
+        if (!tFixedFrameClock::IsActive())
+            tDelay( 10000 );
         return goon;
     }
 }
@@ -5199,11 +5219,21 @@ void sg_EnterGameCore( nNetState enter_state ){
 
     uMenu::SetIdle(gameloop_idle);
     sr_con.autoDisplayAtSwap=true;
+#ifdef DEDICATED
+    const bool fastTraining = enter_state == nSTANDALONE && sg_fastRLTraining && !tRecorder::IsRunning();
+    tFixedFrameClock trainingClock(fastTraining);
+    if (fastTraining)
+        con << "[RL] Fast training enabled (80 simulation ticks per second)\n";
+#endif
     bool goon=true;
     while (bool(sg_currentGame) && goon && sn_GetNetState()==enter_state){
 #ifdef DEDICATED // read input
         sr_Read_stdin();
-        if ( sn_BasicNetworkSystem.Select( 1.0 / ( sg_dedicatedFPSIdleFactor * sg_dedicatedFPS )  ) )
+        if (fastTraining)
+        {
+            trainingClock.Advance(sg_fastRLTrainingStep);
+        }
+        else if ( sn_BasicNetworkSystem.Select( 1.0 / ( sg_dedicatedFPSIdleFactor * sg_dedicatedFPS )  ) )
         {
             // new network data arrived, do the most urgent work now
             tAdvanceFrame();

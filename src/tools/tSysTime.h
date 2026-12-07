@@ -36,4 +36,21 @@ void tDelay( int usecdelay );                 //! delays for the specified numbe
 void tDelayForce( int usecdelay );            //! delays for the specified number of microseconds, even when playing back
 void tMockAdvanceFrame(double seconds);       //! for automated tests: pretend the given number of seconds passed
 
+//! Use a clock advanced explicitly by the simulation until this scope ends.
+class tFixedFrameClock
+{
+public:
+    explicit tFixedFrameClock(bool enabled);
+    ~tFixedFrameClock();
+
+    tFixedFrameClock(const tFixedFrameClock&) = delete;
+    tFixedFrameClock& operator=(const tFixedFrameClock&) = delete;
+
+    void Advance(double seconds);
+    static bool IsActive();
+
+private:
+    double time_ = 0.0;
+};
+
 #endif

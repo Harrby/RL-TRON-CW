@@ -104,6 +104,7 @@ Build produces `libtools.a` static library. Includes `defs.h` for global definit
 
 ## Key Patterns
 
+- `tFixedFrameClock` scopes an explicitly stepped simulation clock. Use `tRealSysTimeFloat()` for timeouts on external work during fixed-step simulation.
 - Singleton pattern for global managers
 - Factory pattern for object creation
 - Observer pattern via callbacks

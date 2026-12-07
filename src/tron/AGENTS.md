@@ -83,6 +83,7 @@ The SDL2 event filter in `gArmagetron.cpp` handles lifecycle events and shortcut
 - **Class Prefix**: `g` for game logic classes (gGame, gCycle, gArena, etc.)
 - **Naming**: `sg_` prefix for global game state variables/functions
 - **Game Loop**: `GameLoop(bool input)` in `gGame` drives simulation and rendering
+- **Headless RL**: The dedicated build accepts `--headless-rl` to run the single-player game with the local rider controlled by an already running `src/tron/python/rl_agent.py` process.
 - **Network Objects**: `gGame`, `gCycle` inherit from `nNetObject` for sync
 - **Settings**: `gGameSettings` struct for match configuration
 - **Menus**: `gMenus` implements in-game menu system
@@ -100,6 +101,7 @@ The SDL2 event filter in `gArmagetron.cpp` handles lifecycle events and shortcut
 
 ## Build System
 
+- `RL_FAST_TRAINING 1` enables an unpaced 80 Hz simulation clock for dedicated standalone training. Agent decisions still use `RLConfig::TRANSITION_RATE` in simulation time.
 - Compiled as `libtron.a` static library
 - Main executables: `armagetronad_main` (client), `armagetronad_main_master` (dedicated server)
 - `armagetronad_main` sources: `tron/gFloor.cpp` (entry point)
