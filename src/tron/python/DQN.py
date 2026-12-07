@@ -83,7 +83,7 @@ class DoubleQNetwork:
         self.target_network.requires_grad_(False)
         self.target_network.eval()
 
-        self.optimiser = torch.optim.Adam(self.online_network.parameters(), lr=1e-3)
+        self.optimiser = torch.optim.Adam(self.online_network.parameters(), lr=1e-4)
 
         # Currently runs for 10,000 steps before epsilon becomes fixed at 5%
         self.memory = deque(maxlen=10000)
@@ -95,8 +95,11 @@ class DoubleQNetwork:
         self.learning_updates = 0
 
     def epsilon(self):
-        epsilon_decay = min(self.environment_steps/ 10000, 1.0)
-        return 1.00 - 0.95*epsilon_decay
+        steps_after_warmup = max(
+            0, self.environment_steps - self.learning_starts
+        )
+        progress = min(steps_after_warmup / 50_000, 1.0)
+        return 1.0 - 0.95 * progress
 
     # picks best action available (epsilon greedy)
     def get_action(self, state, explore=True):
