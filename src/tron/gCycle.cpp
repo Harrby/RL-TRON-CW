@@ -3704,12 +3704,50 @@ REAL gCycle::PathfindingModifier( const eWall *w ) const
         return 1;
 }
 
+// Execute a decision without treating it as keyboard input.
+void gCycle::ApplyRLAction(int action)
+{
+    rlApplyingAction_ = true;
+
+    if (action == 1)
+    {
+        Act(&se_turnLeft, 1);
+    }
+    else if (action == 2)
+    {
+        Act(&se_turnRight, 1);
+    }
+
+    rlApplyingAction_ = false;
+}
+
 
 bool gCycle::Act(uActionPlayer *Act, REAL x){
     // don't accept premature input
     if (se_mainGameTimer && ( se_mainGameTimer->speed <= 0 || se_mainGameTimer->Time() < -1 ) )
         return false;
 
+    // Queue keyboard turns instead of executing unrecorded actions.
+    if (rlControlActive_ && !rlApplyingAction_)
+    {
+        const bool left = se_turnLeft == *Act;
+        const bool right = se_turnRight == *Act;
+
+        if (left || right)
+        {
+            if (RLConfig::HUMAN_CONTROL && x > 0.5)
+                rlHumanTurns_.push_back(left ? 1 : 2);
+
+            return true;
+        }
+
+        // Braking is not part of the agent's current action space.
+        if (s_brake == *Act || s_brakeToggle == *Act)
+        {
+            return true;
+        }
+    }
+    
     if (!Alive() && sn_GetNetState()==nSERVER)
         RequestSync(false);
 
