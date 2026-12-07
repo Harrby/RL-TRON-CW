@@ -90,6 +90,9 @@ public:
     bool     windowed_;
     bool     use_directx_;
     bool     dont_use_directx_;
+#ifdef DEDICATED
+    bool     headlessRL_ = false;
+#endif
 
     gMainCommandLineAnalyzer()
     {
@@ -114,6 +117,12 @@ private:
         {
             windowed_=true;
         }
+#ifdef DEDICATED
+        else if ( parser.GetSwitch( "--headless-rl" ) )
+        {
+            headlessRL_ = true;
+        }
+#endif
 #ifdef WIN32
         else if ( parser.GetSwitch( "+directx") )
         {
@@ -142,6 +151,8 @@ private:
         << "                               initialisation under MS Windows\n\n";
         s << "\n\nYes, I know this looks ugly. Sorry about that.\n";
 #endif
+#else
+        s << "--headless-rl                : run single-player training with an already running Python agent\n";
 #endif
     }
 };
@@ -680,6 +691,27 @@ struct SDLSoundCleanup
     SDLSoundCleanup(){se_SoundInit();}
     ~SDLSoundCleanup(){se_SoundExit();}
 };
+#else
+void sg_RunHeadlessRLGame()
+{
+    if (send_message("hello") != 0)
+    {
+        throw tGenericException("Start rl_agent.py before running with --headless-rl.",
+                                "Python agent unavailable");
+    }
+
+    std::cout << "[RL] Python ready" << std::endl;
+    try
+    {
+        sg_SinglePlayerGame();
+    }
+    catch (...)
+    {
+        send_message("EXIT");
+        throw;
+    }
+    send_message("EXIT");
+}
 #endif
 }
 
@@ -1046,10 +1078,15 @@ int main(int argc,char **argv){
 #else
             sr_glOut=0;
 
-            //  nServerInfo::TellMasterAboutMe();
-
-            while (!uMenu::quickexit)
-                sg_HostGame();
+            if (commandLineAnalyzer.headlessRL_)
+            {
+                sg_RunHeadlessRLGame();
+            }
+            else
+            {
+                while (!uMenu::quickexit)
+                    sg_HostGame();
+            }
 #endif
             gPlatformEvents::Shutdown();
             nNetObject::ClearAll();

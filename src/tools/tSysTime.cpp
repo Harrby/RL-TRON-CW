@@ -436,9 +436,44 @@ void tAdvanceFrame( int usecdelay )
 
 static float st_timeFactor = 1.0;
 static tSettingItem< float > st_timeFactorConf( "TIME_FACTOR", st_timeFactor );
+static double* st_fixedFrameTime = nullptr;
+static double st_frameTimeOffset = 0.0;
+
+tFixedFrameClock::tFixedFrameClock(bool enabled)
+{
+    if (enabled)
+    {
+        tASSERT(!IsActive());
+        time_ = tSysTimeFloat();
+        st_fixedFrameTime = &time_;
+    }
+}
+
+tFixedFrameClock::~tFixedFrameClock()
+{
+    if (st_fixedFrameTime == &time_)
+    {
+        st_fixedFrameTime = nullptr;
+        st_frameTimeOffset += time_ - tSysTimeFloat();
+    }
+}
+
+void tFixedFrameClock::Advance(double seconds)
+{
+    tASSERT(st_fixedFrameTime == &time_);
+    time_ += seconds;
+}
+
+bool tFixedFrameClock::IsActive()
+{
+    return st_fixedFrameTime != nullptr;
+}
 
 double tSysTimeFloat ()
 {
+    if (st_fixedFrameTime)
+        return *st_fixedFrameTime;
+
 #ifdef DEBUG
     // if ( ! tRecorder::IsPlayingBack() )
     // {
@@ -454,7 +489,7 @@ double tSysTimeFloat ()
     // }
 #endif
 
-    return ( timeRelative.seconds + timeRelative.microseconds*1E-6 ) * st_timeFactor;
+    return ( timeRelative.seconds + timeRelative.microseconds*1E-6 ) * st_timeFactor + st_frameTimeOffset;
 }
 
 static struct tTime timeRealRelative; // the time since the system start
