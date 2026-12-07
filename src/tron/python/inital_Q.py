@@ -27,6 +27,46 @@ class QNetwork(nn.Module):
     def forward(self, sensors):
         return self.network(sensors)
 
+class FullObservationQNetwork(nn.Module):
+    def __init_(self, num_features=33, num_actions=3):
+        super().__init__()
+
+        self.feature_encoder = nn.Sequential(
+            nn.Linear(num_features, 64),
+            nn.ReLU(),
+        )
+
+
+        self.local_encoder = self.make_grid_encoder(channels=4)
+        self.global_encoder = self.make_grid_encoder(chanells=5)
+
+        self.action_head = nn.Sequential(
+            nn.Linear(64 + 128 + 128, 128),
+            nn.ReLU(),
+            nn.Linear(128, num_actions)
+        )
+
+    @staticmethod
+    def make_grid_encoder(channels):
+        return nn.Sequential(
+            nn.Conv2d(channels, 16, kernel_size=3, stride=2, padding =1),
+            nn.ReLU(),
+            nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1),
+            nn.AdaptiveAvgPool2d((4,4)),
+            nn.Flatten(),
+            nn.Linear(32*4*4, 128),
+            nn.ReLU(),
+        )
+
+    def forward(self, features, local_grid, global_grid):
+        feature_embedding = self.feature_encoder(features.float())
+        local_embedding = self.local_encoder(local_grid.float())
+        global_embedding = self.global_encoder(global_grid)
+
+        combined = torch.cat((feature_embedding, local_embedding, global_embedding), dim=1)
+
+        return self.action_head(combined)
+
 
 class DoubleQNetwork:
     def __init__(self, num_sensors=16, num_actions=3):
