@@ -234,7 +234,15 @@ class DoubleQNetwork:
             next_q = next_target_q.gather(1, next_actions).squeeze(1)
 
             next_q = next_q.masked_fill(terminated, 0.0)
-            targets = rewards + discounts * next_q
+            
+            own = state_inputs[0]
+            future = next_state_inputs[0]
+            potential = own[:, -3] - own[:, -2]
+            next_potential = future[:, -3] - future[:, -2]
+            next_potential = next_potential.masked_fill(terminated, 0.0)
+
+            shaping = discounts * next_potential - potential
+            targets = rewards + discounts * next_q + shaping
         
         loss = nn.functional.smooth_l1_loss(predicted_q, targets)
 

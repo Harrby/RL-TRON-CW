@@ -40,7 +40,7 @@ namespace RLConfig {
     constexpr float SCALAR_SPEED_SCALE = 50.0f;
     constexpr float SCALAR_POSITION_SCALE = 100.0f;
 
-    constexpr bool PLAY_VS_HUMAN = false;
+    constexpr bool PLAY_VS_HUMAN = true;
     constexpr bool CLOSE_ENCOUNTER_STARTS = true;
 
     const int PORT = 9999;
