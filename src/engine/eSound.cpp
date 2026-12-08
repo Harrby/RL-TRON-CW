@@ -92,6 +92,8 @@ static tList<eSoundPlayer> se_globalPlayers;
 void fill_audio(void *udata, Uint8 *stream, int len)
 {
 #ifndef DEDICATED
+    if (!uses_sdl_mixer)
+        SDL_memset(stream, 0, len);
     real_sound_sources=0;
     int i;
     if (eGrid::CurrentGrid())
