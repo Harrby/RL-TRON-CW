@@ -112,8 +112,11 @@ class DoubleQNetwork:
         allowed = [i for i, available in enumerate(mask.tolist()) if available]
 
         if explore and random.random() < self.epsilon():
+            
             weights = [0.90, 0.05, 0.05]
             return random.choices(allowed, weights=[weights[i] for i in allowed],)[0]
+            
+            #return random.choice(allowed)
 
         features = state["features"].unsqueeze(0).to(self.device)
         local_grid = state["local_grid"].unsqueeze(0).to(self.device)   

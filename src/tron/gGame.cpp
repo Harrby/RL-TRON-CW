@@ -1486,8 +1486,34 @@ void update_settings( bool const * goon )
 static int sg_spawnPointGroupSize=0;
 static tSettingItem< int > sg_spawnPointGroupSizeConf( "SPAWN_POINT_GROUP_SIZE", sg_spawnPointGroupSize );
 
+static int sg_blockEscape = 0;
+static int sg_roundMode = 0;
+static tSettingItem<int> sg_blockEscapeConf(
+    "RL_BLOCK_ESCAPE", sg_blockEscape
+);
+
+static RLBlockEscape::Referee sg_blockReferee;
+static RLBlockEscape::CutScript sg_escapeScript;
+
+bool DriveEscapeOpponent(gCycle& cycle)
+{
+    return sg_escapeScript.Drive(cycle);
+}
+
+bool EscapeOpponentScriptActive()
+{
+    return sg_escapeScript.phase != RLBlockEscape::Phase::Done;
+}
+
+static REAL sg_blockSealGap = 0.1;
+static tSettingItem<REAL> sg_blockSealGapConf(
+    "RL_BLOCK_SEAL_GAP", sg_blockSealGap
+);
+
 void init_game_objects(eGrid *grid){
     eSoundLocker soundLocker;
+    sg_blockReferee = RLBlockEscape::Referee{};
+    sg_escapeScript = RLBlockEscape::CutScript{};
 
     /*
       static REAL r[MAX_PLAYERS]={1,.2,.2,1};
@@ -1506,7 +1532,107 @@ void init_game_objects(eGrid *grid){
 
         auto& random = tRandomizer::GetInstance();
 
+        sg_roundMode = sg_blockEscape;
+        if (sg_blockEscape == 3)
+        {
+            const int roll = random.Get(10);
+            sg_roundMode = roll < 6 ? 0 : (roll < 8 ? 1 : 2);
+        }
+
+        const bool useBlockEscape =
+            (sg_roundMode == 1 || sg_roundMode == 2) &&
+            sn_GetNetState() == nSTANDALONE &&
+            eTeam::teams.Len() == 2 &&
+            eTeam::teams(0)->NumPlayers() == 1 &&
+            eTeam::teams(1)->NumPlayers() == 1;
+
+        RLBlockEscape::Layout blockLayout;
+        gCycle* frontCycle = nullptr;
+        gCycle* rearCycle = nullptr;
+
+        if (useBlockEscape)
+        {
+            const auto bounds = RLObservation::ReadArenaBounds();
+            const eCoord centre(
+                (bounds.minX + bounds.maxX) * 0.5,
+                (bounds.minY + bounds.maxY) * 0.5
+            );
+
+            auto& frame = sg_escapeScript.frame;
+            frame.origin = centre;
+
+            const bool scripted = sg_roundMode == 2 && !RLConfig::PLAY_VS_HUMAN;
+            const REAL wallDistance = 3 + 8 * random.Get();  // 3–10 units from rear rider
+            REAL frontLead = 5;
+
+            if (!RLConfig::PLAY_VS_HUMAN)
+            {
+                const eCoord headings[] = {
+                    eCoord(0, 1), eCoord(1, 0), eCoord(0, -1), eCoord(-1, 0)
+                };
+                frame.forward = headings[random.Get(4)];
+                frame.mirrored = random.Get(2) == 0;
+
+                const REAL sign = frame.mirrored ? -1 : 1;
+                frame.right = eCoord(sign * frame.forward.y, -sign * frame.forward.x);
+                frontLead = 5 + 2 * random.Get();
+            }
+
+            // Keep this layout in pocket coordinates for the referee.
+            blockLayout = RLBlockEscape::MakeLayout(eCoord(0, 0), frontLead, 3, false, wallDistance);
+
+            if (!RLConfig::PLAY_VS_HUMAN)
+            {
+                // Include clearance beyond the pocket tip in the placement bounds.
+                REAL minX = 0, maxX = 0, minY = 0, maxY = 0;
+                for (REAL x : {-wallDistance, REAL(3)})
+                    for (REAL y : {REAL(-12), REAL(46)})
+                    {
+                        const eCoord d = frame.right * x + frame.forward * y;
+                        minX = std::min(minX, d.x);
+                        maxX = std::max(maxX, d.x);
+                        minY = std::min(minY, d.y);
+                        maxY = std::max(maxY, d.y);
+                    }
+
+                const REAL margin = 4;
+                const REAL loX = bounds.minX + margin - minX;
+                const REAL hiX = bounds.maxX - margin - maxX;
+                const REAL loY = bounds.minY + margin - minY;
+                const REAL hiY = bounds.maxY - margin - maxY;
+
+                if (loX > hiX || loY > hiY)
+                    throw std::runtime_error("Arena too small for escape training layout");
+
+                frame.origin = eCoord(loX + random.Get() * (hiX - loX),
+                                    loY + random.Get() * (hiY - loY));
+                if (scripted)
+                {
+                    const REAL gaps[] = {0.5, 2, 5, 8};   // Initial target widths in world units
+                    int count = sizeof(gaps) / sizeof(gaps[0]);
+                    while (count > 1 && gaps[count - 1] >= wallDistance)
+                        --count;
+                    const REAL gap = gaps[random.Get(count)];
+
+                    sg_escapeScript.cutY = frontLead + 8 + 10 * random.Get();
+                    sg_escapeScript.exitX = blockLayout.front.front().x + gap;
+                    sg_escapeScript.tipY = blockLayout.front.front().y;
+                    sg_escapeScript.phase = RLBlockEscape::Phase::Approach;
+
+                    std::cout << "[ESCAPE SETUP] target_gap=" << gap
+                            << " mirrored=" << frame.mirrored
+                            << " heading=" << frame.forward.x << "," << frame.forward.y
+                            << std::endl;
+                }
+            }
+
+            sg_blockReferee.Begin(blockLayout);
+            for (auto& p : blockLayout.front) p = frame.World(p);
+            for (auto& p : blockLayout.rear)  p = frame.World(p);
+        }
+
         const bool useCloseStart =
+            !useBlockEscape &&
             RLConfig::CLOSE_ENCOUNTER_STARTS &&
             !RLConfig::PLAY_VS_HUMAN &&
             sn_GetNetState() == nSTANDALONE &&
@@ -1585,40 +1711,69 @@ void init_game_objects(eGrid *grid){
 #ifdef DEBUG
                     //                std::cout << "spawning player " << pni->name << '\n';
 #endif
-                    spawn->Spawn(pos,dir);
+                spawn->Spawn(pos,dir);
 
-                    if (useCloseStart)
+                bool isFront = false;
+
+                if (useBlockEscape)
+                {
+                    const bool isAgent = RLConfig::PLAY_VS_HUMAN
+                        ? !pni->IsHuman()
+                        : pni->IsHuman();
+
+                    isFront = (isAgent == (sg_roundMode == 1));
+                    const auto& trail = isFront ? blockLayout.front : blockLayout.rear;
+
+                    pos = trail.back();
+                    dir = sg_escapeScript.frame.forward;
+                }
+                else if (useCloseStart)
+                {
+                    const auto bounds = RLObservation::ReadArenaBounds();
+                    if (bounds.maxX - bounds.minX >= 40 && bounds.maxY - bounds.minY >= 24)
                     {
-                        const auto bounds = RLObservation::ReadArenaBounds();
-
-                        if (bounds.maxX - bounds.minX >= 40.0 &&
-                            bounds.maxY - bounds.minY >= 24.0)
-                        {
-                            const REAL centreX =
-                                (bounds.minX + bounds.maxX) / 2.0;
-                            const REAL botY = bounds.minY + 8.0;
-
-                            if (pni->IsHuman())
-                                pos = eCoord(centreX - side * laneGap / 3.0,
-                                             botY + lead);
-                            else
-                                pos = eCoord(centreX + side * 2.0 * laneGap / 3.0,
-                                             botY);
-
-                            dir = eCoord(0.0, 1.0);
-                        }
+                        const REAL centreX = (bounds.minX + bounds.maxX) / 2;
+                        const REAL baseY = bounds.minY + 8;
+                
+                        if (pni->IsHuman())
+                            pos = eCoord(centreX - side * laneGap / 3, baseY + lead);
+                        else
+                            pos = eCoord(centreX + side * 2 * laneGap / 3, baseY);
+                
+                        dir = eCoord(0, 1);
                     }
+                    
+                }
 
-                    pni->Greet();
-                    cycle = new gCycle(grid, pos, dir, pni);
-                    pni->ControlObject(cycle);
-                    nNetObject::SyncAll();
+                pni->Greet();
+                cycle = new gCycle(grid, pos, dir, pni);
+                pni->ControlObject(cycle);
+
+                if (useBlockEscape)
+                {
+                    if (isFront)
+                        frontCycle = cycle;
+                    else
+                        rearCycle = cycle;
+                }
+
+                nNetObject::SyncAll();
                 }
                 //    int i=se_PlayerNetIDs(p)->pID;
 
                 // se_ResetGameTimer();
                 // se_PauseGameTimer(true);
             }
+        }
+
+        if (frontCycle && rearCycle)
+        {
+            frontCycle->SeedSpawnTrail(blockLayout.front);
+            rearCycle->SeedSpawnTrail(blockLayout.rear);
+
+            // Completed trail segments can split the grid faces at spawn.
+            frontCycle->FindCurrentFace();
+            rearCycle->FindCurrentFace();
         }
 
 
@@ -4148,6 +4303,42 @@ void gGame::Timestep(REAL time,bool cam){
             for(int i=1;i<=number_of_steps;i++) {
                 REAL stepTime = lt + i * dt/number_of_steps;
                 s_Timestep(grid, stepTime, cam);
+
+                if (sg_blockReferee.active && opponent &&
+                    cycle->Alive() && opponent->Alive())
+                {
+                    const bool agentInFront = (sg_roundMode == 1);
+                    const gCycle& front = agentInFront ? *cycle : *opponent;
+                    const gCycle& rear  = agentInFront ? *opponent : *cycle;
+                
+                    const auto& frame = sg_escapeScript.frame;
+                    const auto result = sg_blockReferee.Observe(
+                        frame.Local(front.Position()),
+                        frame.Local(front.GetLastTurnPos()),
+                        frame.Local(rear.Position()),
+                        sg_blockSealGap
+                    );
+                
+                    if (result != RLBlockEscape::Result::Playing)
+                    {
+                        const bool blocked = result == RLBlockEscape::Result::Block;
+                        std::cout << "[BLOCK ESCAPE] "
+                                  << (blocked ? "block candidate" : "escape")
+                                  << std::endl;
+                        
+                        const gCycle& victor = blocked ? front : rear;
+                        const bool agentWon = blocked == agentInFront;
+
+                        RLFinishEpisode(this, rounds,
+                                        agentWon ? RLConfig::WIN_REWARD : RLConfig::LOSS_REWARD,
+                                        agentWon ? "win" : "loss", false);
+
+                        sg_DeclareWinner(victor.Player()->CurrentTeam(), "$player_win_command");
+
+                        
+                        sg_blockReferee.active = false;
+                    }
+                }
             }
 
         } else {

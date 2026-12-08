@@ -316,6 +316,7 @@ public:
 
     virtual bool DoTurn(int dir);
     void DropWall( bool buildNew=true );                                    //!< Drops the current wall and builds a new one
+    void SeedSpawnTrail(const std::vector<eCoord>& points);
 #ifdef __EMSCRIPTEN__
     //! the browser attract scene's replay (gScene.cpp) places its cycles itself:
     //! runs the current wall up to the cycle's position, starting one if there is none

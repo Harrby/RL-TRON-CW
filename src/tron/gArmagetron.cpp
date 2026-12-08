@@ -1033,7 +1033,7 @@ int main(int argc,char **argv){
                         std::cerr << "[RL] Python failed to become ready" << std::endl;
                     }
                     
-                    //##### IPC CLEANUP #####\\
+                    //##### IPC CLEANUP #####
                     // Terminate python process when the game has finished
                     send_message("EXIT");
                     pythonProcess.join();
@@ -1050,7 +1050,7 @@ int main(int argc,char **argv){
                 }
                 catch (tException const & e)
                 {
-                    //##### IPC CLEANUP IF AN EXCEPTION OCCURS #####\\
+                    //##### IPC CLEANUP IF AN EXCEPTION OCCURS #####
                     // Terminate python process when the game has finished
                     send_message("EXIT");
                     pythonProcess.join();

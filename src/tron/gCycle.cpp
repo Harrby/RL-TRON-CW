@@ -97,7 +97,9 @@ static nNOInitialisator<gCycle> cycle_init(320,"cycle");
 //  *****************************************************************
 
 // static nVersionFeature sg_DoubleSpeed( 1 );
+#ifndef DEDICATED
 static int count = 0;
+#endif
 
 //tCONTROLLED_PTR(ePlayerNetID)   lastEnemyInfluence;  	// the last enemy wall we encountered
 //REAL							lastTime;				// the time it was drawn at
@@ -3869,6 +3871,62 @@ bool gCycle::DoTurn(int d)
     return false;
 }
 
+void gCycle::SeedSpawnTrail(const std::vector<eCoord>& points)
+{
+    // Called once at spawn with an ordered path ending at this cycle.
+    tASSERT(points.size() >= 2);
+    tASSERT(points.back() == Position());
+    tASSERT(!currentWall);
+
+    REAL totalLength = 0;
+    for (std::size_t i = 1; i < points.size(); ++i)
+    {
+        const REAL length = (points[i] - points[i - 1]).Norm();
+        tASSERT(length > 0);
+        totalLength += length;
+    }
+
+    // The newest point is at the rider's current travelled distance.
+    // Work backwards so every seeded point is already in its history.
+    const REAL speed = Speed();
+    tASSERT(speed > 0);
+    REAL distanceAtStart = GetDistance() - totalLength;
+    REAL timeAtStart = LastTime() - totalLength / speed;
+
+    for (std::size_t i = 1; i < points.size(); ++i)
+    {
+        const eCoord delta = points[i] - points[i - 1];
+        const REAL length = delta.Norm();
+        const eCoord direction = delta * (REAL(1) / length);
+        const bool finalSegment = (i + 1 == points.size());
+        const REAL timeAtEnd = finalSegment
+            ? LastTime()
+            : timeAtStart + length / speed;
+
+        currentWall = new gNetPlayerWall(
+            this, points[i - 1], direction, timeAtStart, distanceAtStart
+        );
+        currentWall->Update(timeAtEnd, points[i]);
+
+        if (finalSegment)
+        {
+            // This leg continues growing as the rider moves north.
+            lastTurnPos_ = points[i - 1];
+        }
+        else
+        {
+            // Same wall handoff used by the engine's trail reconstruction.
+            lastWall = currentWall;
+            currentWall->CopyIntoGrid(Grid());
+            tControlledPTR<gNetPlayerWall> keepAlive(currentWall);
+            currentWall = NULL;
+        }
+
+        distanceAtStart += length;
+        timeAtStart = timeAtEnd;
+    }
+}
+
 void gCycle::DropWall( bool buildNew )
 {
     // keep this cycle alive
@@ -4119,7 +4177,6 @@ std::vector<float> gCycle::getSensorValues() {
         //     }
         // }
 
-        float hit = sensor.hit;
         float t = std::max(0.0f, std::min(static_cast<float>(sensor.hit / raySize), 1.0f));
 
         sensorValues[i] = t;

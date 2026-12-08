@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "RL_config.h"
+#include "gRLBlockEscape.h"
 #include "gAIBase.h"
 #include "gArena.h"
 #include "eGrid.h"
@@ -2576,7 +2577,7 @@ void gAIPlayer::EmergencyCloseCombat( ThinkData & data )
 void gAIPlayer::RightBeforeDeath(int triesLeft) // is called right before the vehicle gets destroyed.
 {
     // Python controls the AI cycle when playing against a human.
-    if (RLConfig::PLAY_VS_HUMAN)
+    if (RLConfig::PLAY_VS_HUMAN || EscapeOpponentScriptActive())
         return;
 
     if ( nCLIENT == sn_GetNetState() )
@@ -2949,6 +2950,12 @@ void gAIPlayer::Timestep(REAL time){
 
     // When playing against the DQN, let Python control the AI cycle.
     if (RLConfig::PLAY_VS_HUMAN)
+    {
+        lastTime = time;
+        return;
+    }
+
+    if (Object() && Object()->Alive() && DriveEscapeOpponent(*Object()))
     {
         lastTime = time;
         return;
