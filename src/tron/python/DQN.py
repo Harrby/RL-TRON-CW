@@ -6,6 +6,7 @@ import random
 import time
 from pathlib import Path
 import os
+from training_config import SETTINGS
 
 torch.set_num_threads(1)
 
@@ -99,6 +100,10 @@ class DoubleQNetwork:
         self.learning_updates = 0
 
     def epsilon(self):
+
+        if SETTINGS.fixed_epsilon is not None:
+            return SETTINGS.fixed_epsilon
+
         steps_after_warmup = max(
             0, self.environment_steps - self.learning_starts
         )
@@ -113,10 +118,8 @@ class DoubleQNetwork:
 
         if explore and random.random() < self.epsilon():
             
-            weights = [0.90, 0.05, 0.05]
+            weights = SETTINGS.exploration_weights
             return random.choices(allowed, weights=[weights[i] for i in allowed],)[0]
-            
-            #return random.choice(allowed)
 
         features = state["features"].unsqueeze(0).to(self.device)
         local_grid = state["local_grid"].unsqueeze(0).to(self.device)   

@@ -7,11 +7,12 @@ import json
 import time
 import sys
 from agents import DummyAgent, DoubleDQNAgent
+from training_config import CHECKPOINT_NAME, MODE, PROFILE_NAME, SETTINGS
 from pathlib import Path
 
 
 AGENT_TYPE = "double_dqn"  # "dummy" or "double_dqn" atm
-EVALUATE = True
+EVALUATE = MODE == "eval"
 
 # An agent that just turns right if it gets close to a wall
 class DumbAgent():
@@ -76,10 +77,26 @@ if __name__ == "__main__":
     checkpoint_path = (
         Path(__file__).resolve().parent
         / "checkpoints"
-        / "full_observation_mixed_scratch_v1.pt"
+        / CHECKPOINT_NAME
     )
 
+    if AGENT_TYPE == "double_dqn" and not checkpoint_path.is_file():
+        if EVALUATE or PROFILE_NAME == "block_escape":
+            raise FileNotFoundError(f"Expected an existing checkpoint: {checkpoint_path}")
+
     agent.load(checkpoint_path)
+
+    if AGENT_TYPE == "double_dqn" and not EVALUATE:
+        if SETTINGS.learning_rate_override is not None:
+            for group in agent.model.optimiser.param_groups:
+                group["lr"] = SETTINGS.learning_rate_override
+
+        print(
+            f"[TRAIN] profile={PROFILE_NAME} checkpoint={checkpoint_path.name} "
+            f"lr={agent.model.optimiser.param_groups[0]['lr']} "
+            f"epsilon={agent.model.epsilon():.3f}",
+            flush=True,
+        )
 
     if not EVALUATE:
         atexit.register(agent.save, checkpoint_path)

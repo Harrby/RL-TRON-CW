@@ -1486,6 +1486,26 @@ void update_settings( bool const * goon )
 static int sg_spawnPointGroupSize=0;
 static tSettingItem< int > sg_spawnPointGroupSizeConf( "SPAWN_POINT_GROUP_SIZE", sg_spawnPointGroupSize );
 
+
+static tSettingItem<bool> sg_playVsHumanConf(
+    "RL_PLAY_VS_HUMAN", RLConfig::PLAY_VS_HUMAN
+);
+
+static tSettingItem<bool> sg_closeStartsConf(
+    "RL_CLOSE_STARTS", RLConfig::CLOSE_ENCOUNTER_STARTS
+);
+
+static int sg_blockPercent = 20;
+static int sg_escapePercent = 20;
+
+static tSettingItem<int> sg_blockPercentConf(
+    "RL_BLOCK_PERCENT", sg_blockPercent
+);
+
+static tSettingItem<int> sg_escapePercentConf(
+    "RL_ESCAPE_PERCENT", sg_escapePercent
+);
+
 static int sg_blockEscape = 0;
 static int sg_roundMode = 0;
 static tSettingItem<int> sg_blockEscapeConf(
@@ -1535,8 +1555,20 @@ void init_game_objects(eGrid *grid){
         sg_roundMode = sg_blockEscape;
         if (sg_blockEscape == 3)
         {
-            const int roll = random.Get(10);
-            sg_roundMode = roll < 6 ? 0 : (roll < 8 ? 1 : 2);
+            if (sg_blockPercent < 0 || sg_blockPercent > 100 ||
+                sg_escapePercent < 0 || sg_escapePercent > 100 - sg_blockPercent)
+            {
+                throw std::runtime_error("Invalid RL scenario percentages");
+            }
+            
+            const int roll = random.Get(100);
+            
+            if (roll < sg_blockPercent)
+                sg_roundMode = 1;
+            else if (roll < sg_blockPercent + sg_escapePercent)
+                sg_roundMode = 2;
+            else
+                sg_roundMode = 0;
         }
 
         const bool useBlockEscape =
