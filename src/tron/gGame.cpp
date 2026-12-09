@@ -1497,6 +1497,8 @@ static tSettingItem<bool> sg_closeStartsConf(
 
 static int sg_blockPercent = 20;
 static int sg_escapePercent = 20;
+static REAL sg_normalRoundLimit = 0;
+static tSettingItem<REAL> sg_normalRoundLimitConf("RL_NORMAL_ROUND_LIMIT", sg_normalRoundLimit);
 
 static tSettingItem<int> sg_blockPercentConf(
     "RL_BLOCK_PERCENT", sg_blockPercent
@@ -4324,7 +4326,7 @@ void gGame::Timestep(REAL time,bool cam){
             rewardMsg["mode"] = "TRANSITION_REWARD";
             rewardMsg["episode_id"] = rlEpisodeId;
             rewardMsg["step_id"] = rlLastStepId;
-            rewardMsg["reward"] = RLConfig::STEP_REWARD;
+            rewardMsg["reward"] = (sg_roundMode == 2) ? -0.01f : RLConfig::STEP_REWARD;
             rewardMsg["done"] = false;
             rewardMsg["truncated"] = false;
 
@@ -4700,6 +4702,15 @@ void gGame::Analysis(REAL time){
             winner = wishWinner;
             wishWinner = 0;
             messagetype	= wishWinnerMessage;
+        }
+
+        if (sg_roundMode == 0 && sg_normalRoundLimit > 0 &&
+            time >= sg_normalRoundLimit && teams_alive > 1 &&
+            winner == 0 && rlEpisodeActive)
+        {
+            RLFinishEpisode(this, rounds, -1.0f, "draw", false);
+            winner = -1;
+            wintimer = time;
         }
 
         if (winner <= 0 && alive <= 0 && ai_alive <= 0 && teams_alive <= 0){
