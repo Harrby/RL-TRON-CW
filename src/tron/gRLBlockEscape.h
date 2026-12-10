@@ -47,12 +47,14 @@ namespace RLBlockEscape
         return layout;
     }
 
-    enum class Result { Playing, Block, Escape };
+    enum class Result { Playing, Block, Escape, Abandoned, Sealed};
 
     struct Referee
     {
         bool active = false;
         bool sawCut = false;
+        bool clearingBlock = false;
+        REAL clearDeadline = 0;
         REAL cutY = 0;
         REAL leftX = 0;
         REAL rightX = 0;
@@ -76,7 +78,7 @@ namespace RLBlockEscape
         }
 
         Result Observe(const eCoord& front, const eCoord& lastTurn,
-                    const eCoord& rear, REAL sealGap)
+                    const eCoord& rear, REAL sealGap, bool blockDrill)
         {
             constexpr REAL eps = 0.001;
             const REAL fx = side * front.x;
@@ -87,12 +89,30 @@ namespace RLBlockEscape
             if (rear.y > tipY + eps || rx < leftX - eps || rx > rightX + eps)
                 return Result::Escape;
 
+            // The blocker has left the drill before completing the cut.
+            if (blockDrill && (fx > rightX + eps || front.y >= tipY))
+                return Result::Abandoned;
+
             // A westbound leg starting on the original right-hand lane.
             if (std::abs(turnX - rightX) < eps &&
                 std::abs(front.y - lastTurn.y) < eps &&
                 fx < turnX - eps &&
                 front.y > bottomY && front.y < tipY)
             {
+                if (blockDrill)
+                {
+                    const REAL gap = fx - leftX;
+                    const bool rearBehindCut = rear.y < front.y - eps;
+                    const bool rearOnClosedSide = rx >= fx - eps;
+
+                    if (gap >= -eps && gap <= sealGap && rearBehindCut && rearOnClosedSide)
+                    {
+                        cutY = front.y;
+                        return Result::Sealed;
+                    }
+
+                    return Result::Playing;
+                }
                 sawCut = true;
                 cutY = front.y;
             }

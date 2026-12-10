@@ -1596,7 +1596,9 @@ void init_game_objects(eGrid *grid){
             frame.origin = centre;
 
             const bool scripted = sg_roundMode == 2 && !RLConfig::PLAY_VS_HUMAN;
-            const REAL wallDistance = 3 + 8 * random.Get();  // 3–10 units from rear rider
+            const REAL wallDistance = sg_roundMode == 1
+                ? 0.5 + 6 * random.Get()
+                : 3 + 8 * random.Get();
             REAL frontLead = 5;
 
             if (!RLConfig::PLAY_VS_HUMAN)
@@ -1613,13 +1615,21 @@ void init_game_objects(eGrid *grid){
             }
 
             // Keep this layout in pocket coordinates for the referee.
-            blockLayout = RLBlockEscape::MakeLayout(eCoord(0, 0), frontLead, 3, false, wallDistance);
+            blockLayout = RLBlockEscape::MakeLayout(eCoord(0, 0), frontLead, 0.5, false, wallDistance);
+
+            if (sg_roundMode == 1)
+            {
+                const REAL frontToWall =
+                    blockLayout.front.back().x - blockLayout.front.front().x;
+                std::cout << "[BLOCK SETUP] front_to_wall=" << frontToWall
+                        << " seal_gap=" << sg_blockSealGap << std::endl;
+            }
 
             if (!RLConfig::PLAY_VS_HUMAN)
             {
                 // Include clearance beyond the pocket tip in the placement bounds.
                 REAL minX = 0, maxX = 0, minY = 0, maxY = 0;
-                for (REAL x : {-wallDistance, REAL(3)})
+                for (REAL x : {-wallDistance, REAL(0.5)})
                     for (REAL y : {REAL(-12), REAL(46)})
                     {
                         const eCoord d = frame.right * x + frame.forward * y;
@@ -4156,7 +4166,7 @@ void gGame::Timestep(REAL time,bool cam){
             stateNext == GS_PLAY &&
             cycle &&
             cycle->Alive() &&
-            enemyAlive &&
+            (enemyAlive || (sg_blockReferee.active && sg_blockReferee.clearingBlock)) &&
             !alreadyFinishedThisRound)
         {
             // Start a new RL episode whenever the controlled
@@ -4338,38 +4348,70 @@ void gGame::Timestep(REAL time,bool cam){
                 REAL stepTime = lt + i * dt/number_of_steps;
                 s_Timestep(grid, stepTime, cam);
 
-                if (sg_blockReferee.active && opponent &&
-                    cycle->Alive() && opponent->Alive())
+                if (sg_blockReferee.active &&
+                    (sg_blockReferee.clearingBlock ||
+                     (opponent && cycle->Alive() && opponent->Alive())))
                 {
-                    const bool agentInFront = (sg_roundMode == 1);
-                    const gCycle& front = agentInFront ? *cycle : *opponent;
-                    const gCycle& rear  = agentInFront ? *opponent : *cycle;
+                    using Result = RLBlockEscape::Result;
                 
+                    const bool agentInFront = sg_roundMode == 1;
+                    const gCycle* front = agentInFront ? cycle : opponent;
+                    const gCycle* rear = agentInFront ? opponent : cycle;
                     const auto& frame = sg_escapeScript.frame;
-                    const auto result = sg_blockReferee.Observe(
-                        frame.Local(front.Position()),
-                        frame.Local(front.GetLastTurnPos()),
-                        frame.Local(rear.Position()),
-                        sg_blockSealGap
-                    );
+                    Result result = Result::Playing;
                 
-                    if (result != RLBlockEscape::Result::Playing)
+                    if (sg_blockReferee.clearingBlock)
                     {
-                        const bool blocked = result == RLBlockEscape::Result::Block;
-                        std::cout << "[BLOCK ESCAPE] "
-                                  << (blocked ? "block candidate" : "escape")
-                                  << std::endl;
-                        
-                        const gCycle& victor = blocked ? front : rear;
+                        const REAL cutY = sg_blockReferee.cutY;
+                        const eCoord position = frame.Local(front->Position());
+                        const eCoord lastTurn = frame.Local(front->GetLastTurnPos());
+                
+                        if (!front->Alive())
+                            result = Result::Abandoned;
+                        else if (rear && rear->Alive() &&
+                                 frame.Local(rear->Position()).y > cutY + 0.001)
+                            result = Result::Escape;
+                        else if (std::abs(lastTurn.y - cutY) < 0.001 &&
+                                 position.y >= cutY + 2)
+                            result = Result::Block;
+                        else if (stepTime >= sg_blockReferee.clearDeadline)
+                            result = Result::Abandoned;
+                    }
+                    else
+                    {
+                        result = sg_blockReferee.Observe(
+                            frame.Local(front->Position()),
+                            frame.Local(front->GetLastTurnPos()),
+                            frame.Local(rear->Position()),
+                            sg_blockSealGap,
+                            agentInFront
+                        );
+                    }
+                
+                    if (result == Result::Sealed)
+                    {
+                        sg_blockReferee.clearingBlock = true;
+                        sg_blockReferee.clearDeadline = stepTime + 1;
+                        std::cout << "[BLOCK ESCAPE] sealed" << std::endl;
+                    }
+                    else if (result != Result::Playing)
+                    {
+                        const bool blocked = result == Result::Block;
+                        const char* event = blocked ? "block" :
+                            (result == Result::Escape ? "escape" :
+                             (sg_blockReferee.clearingBlock ? "failed to clear" : "abandoned"));
+                
+                        std::cout << "[BLOCK ESCAPE] " << event << std::endl;
+                
+                        const gCycle* victor = blocked ? front : rear;
                         const bool agentWon = blocked == agentInFront;
-
                         RLFinishEpisode(this, rounds,
                                         agentWon ? RLConfig::WIN_REWARD : RLConfig::LOSS_REWARD,
                                         agentWon ? "win" : "loss", false);
-
-                        sg_DeclareWinner(victor.Player()->CurrentTeam(), "$player_win_command");
-
-                        
+                
+                        if (victor && victor->Alive())
+                            sg_DeclareWinner(victor->Player()->CurrentTeam(), "$player_win_command");
+                
                         sg_blockReferee.active = false;
                     }
                 }
@@ -4664,6 +4706,18 @@ void gGame::Analysis(REAL time){
         if ( gPlatformEvents::TakeMatchRestart() ) { StartNewMatch(); if ( time < -100 ) StartNewMatchNow(); else { winner=-1; wintimer=time; } }
     }
 
+
+    const bool resolvingBlockExit =
+    rlRoundActive && sg_blockReferee.active &&
+    sg_blockReferee.clearingBlock && rlAgentTeam;
+
+    if (resolvingBlockExit && !rlAgentTeam->Alive())
+    {
+        std::cout << "[BLOCK ESCAPE] failed to clear" << std::endl;
+        RLFinishEpisode(this, rounds, RLConfig::LOSS_REWARD, "loss", false);
+        sg_blockReferee.active = false;
+    }
+
     // who is alive?
     const bool rlHasSoleSurvivor =
         rlRoundActive &&
@@ -4671,7 +4725,8 @@ void gGame::Analysis(REAL time){
         eTeam::teams.Len() > 1 &&
         sg_currentSettings->gameType != gFREESTYLE;
 
-    if (time - lastdeath < 1.0f && !rlHasSoleSurvivor)
+    if ((resolvingBlockExit && rlEpisodeActive) ||
+        (time - lastdeath < 1.0f && !rlHasSoleSurvivor))
     {
         holdBackNextRound = true;
     }
@@ -4739,12 +4794,15 @@ void gGame::Analysis(REAL time){
                     if (rlEpisodeActive && rlAgentTeam)
                     {
                         const bool agentWon = winningTeam == rlAgentTeam;
+                        const bool survivedWithoutBlock =
+                            agentWon && sg_roundMode == 1 && sg_blockReferee.active;
 
                         RLFinishEpisode(
-                            this,
-                            rounds,
-                            agentWon ? RLConfig::WIN_REWARD : RLConfig::LOSS_REWARD,
-                            agentWon ? "win" : "loss",
+                            this, rounds,
+                            survivedWithoutBlock ? 0.0f :
+                                (agentWon ? RLConfig::WIN_REWARD : RLConfig::LOSS_REWARD),
+                            survivedWithoutBlock ? "survived_without_block" :
+                                (agentWon ? "win" : "loss"),
                             false
                         );
                     }

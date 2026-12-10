@@ -14,7 +14,7 @@ PROFILES = {
     "standard": TrainingSettings(),
     "block_escape": TrainingSettings(
         fixed_epsilon=0.12,
-        learning_rate_override=5e-5,
+        learning_rate_override=1e-4,
         exploration_weights=(0.60, 0.20, 0.20),
     ),
 }
