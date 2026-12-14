@@ -8,6 +8,7 @@ agent_dir="$root/src/tron/python"
 usage() {
     cat <<'EOF'
 Usage:
+  ./rl watch CHECKPOINT
   ./rl play CHECKPOINT
   ./rl train {standard|block_escape} CHECKPOINT
   ./rl experiment {standard|block_escape} CHECKPOINT EXPERIMENT_ID RUN_ID
@@ -56,6 +57,14 @@ run_game() {
 }
 
 case "${1:-help}" in
+    watch)
+        [[ $# == 2 ]] || fail "Usage: ./rl watch CHECKPOINT"
+        select_checkpoint "$2"
+        require_checkpoint
+        export TRON_MODE=eval TRON_PROFILE=standard
+        echo "[WATCH] checkpoint=$TRON_CHECKPOINT"
+        run_game native watch
+        ;;
     play)
         [[ $# == 2 ]] || fail "Usage: ./rl play CHECKPOINT"
         select_checkpoint "$2"

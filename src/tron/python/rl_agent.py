@@ -10,6 +10,7 @@ from agents import DummyAgent, DoubleDQNAgent
 from training_config import CHECKPOINT_NAME, MODE, PROFILE_NAME, SETTINGS
 from pathlib import Path
 import os
+import random
 from experiment_runner import ExperimentController
 
 
@@ -60,6 +61,19 @@ def receive_message(sock):
     return message.decode("utf-8")
 
 if __name__ == "__main__":
+    # Use one fixed seed for fresh automated experiments. Apply it before
+    # creating the neural network, choosing exploratory actions, or sampling replay.
+    # This does NOT seed Armagetron's separate C++ randomizer.
+    if os.environ.get("TRON_EXPERIMENT") == "1":
+        seed = int(os.environ.get("TRON_SEED", "42"))
+        if not 0 <= seed <= 2**32 - 1:
+            raise ValueError("TRON_SEED must be an integer between 0 and 4294967295")
+        random.seed(seed)
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+        print(f"[SEED] python={seed} (game RNG not seeded)", flush=True)
+
     # PORT: 9999
     server = socket.socket()
     # Allow reuse of the address after shutdown to make restarting easier
@@ -139,8 +153,7 @@ if __name__ == "__main__":
         progress["completed"] += 1
         progress["episode_steps"] += 1
         reward = float(transition["reward"])
-        progress["episode_discounted_return"] += (agent.model.gamma **
-            (progress["episode_steps"] - 1)) * reward if AGENT_TYPE == "double_dqn" else reward
+        progress["episode_discounted_return"] += (agent.model.gamma ** (progress["episode_steps"] - 1)) * reward if AGENT_TYPE == "double_dqn" else reward
         progress["episode_return"] += reward
 
         if progress["completed"] % 100 == 0:
@@ -281,8 +294,7 @@ if __name__ == "__main__":
                         if obj.get("human_control", False):
                             action = int(obj["human_action"])
                         else:
-                            exploration_enabled = not EVALUATE and (
-                                experiment is None or experiment.phase == "train")
+                            exploration_enabled = not EVALUATE and (experiment is None or experiment.phase == "train")
                             action = agent.act(state, explore=exploration_enabled)
 
                         available = state["available_actions"]
@@ -359,7 +371,7 @@ if __name__ == "__main__":
 
                         pending_transition = None
 
-                        # The next-round phase is decided after the completed episode.
+                        # The next-round phase is decided after the completed episode
                         code = experiment.phase_code() if experiment else 0
                         client.sendall(str(code).encode("ascii"))
 
