@@ -62,7 +62,7 @@ def receive_message(sock):
 
 if __name__ == "__main__":
     if os.environ.get("TRON_EXPERIMENT") == "1":
-        seed = int(os.environ.get("TRON_SEED", "42"))
+        seed = int(os.environ.get("TRON_SEED", "67"))
         if not 0 <= seed <= 2**32 - 1:
             raise ValueError("TRON_SEED must be an integer between 0 and 4294967295")
         random.seed(seed)
