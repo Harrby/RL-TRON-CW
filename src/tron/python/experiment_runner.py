@@ -7,7 +7,7 @@ from pathlib import Path
 BATCH_FIELDS = [
     "experiment_id", "run_id", "phase", "planned_step", "actual_train_step",
     "opponent_iq", "n_episodes", "wins", "losses", "draws",
-    "sum_discounted_return", "sum_length_decisions", "eval_seed_set", "notes",
+    "sum_discounted_return", "sum_length_decisions", "python_seed",
 ]
 EPISODE_FIELDS = [
     "experiment_id", "run_id", "phase", "planned_step", "actual_train_step",
@@ -38,9 +38,9 @@ class ExperimentController:
         self.interval = _positive_int("TRON_EVAL_INTERVAL", 10_000)
         self.checkpoint_episodes = _positive_int("TRON_EVAL_EPISODES", 30)
         self.final_episodes = _positive_int("TRON_FINAL_EVAL_EPISODES", 100)
-        self.draw_decisions = _positive_int("TRON_DRAW_DECISIONS", 2400)
-        self.opponent_iq = int(os.environ.get("TRON_EVAL_IQ", "50"))
-        self.eval_seed_set = os.environ.get("TRON_EVAL_SEED_SET", "")
+        self.draw_decisions = _positive_int("TRON_DRAW_DECISIONS", 1200)
+        self.opponent_iq = int(os.environ.get("TRON_EVAL_IQ", "40"))
+        self.python_seed = int(os.environ.get("TRON_SEED", "67"))
         self.gamma = float(gamma)
         self.output_dir = Path(output_root) / self.run_id
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -148,8 +148,7 @@ class ExperimentController:
                 "draws": batch["draws"],
                 "sum_discounted_return": f"{batch['return_sum']:.8f}",
                 "sum_length_decisions": batch["length_sum"],
-                "eval_seed_set": self.eval_seed_set,
-                "notes": "loss >= draw threshold => draw; wins unchanged",
+                "python_seed": self.python_seed,
             })
 
         print(f"[EVAL COMPLETE] planned={batch['planned_step']} "

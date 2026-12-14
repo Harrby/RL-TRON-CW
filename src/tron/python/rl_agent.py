@@ -155,7 +155,8 @@ if __name__ == "__main__":
 
         if progress["completed"] % 100 == 0:
             print(
-                f"[PROGRESS] completed={progress['completed']} "
+                f"[PROGRESS] total_decisions={progress['completed']} "
+                f"training_decisions={agent.model.environment_steps} "
                 f"metrics={metrics}",
                 flush=True,
             )

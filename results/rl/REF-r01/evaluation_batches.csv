@@ -1,0 +1,10 @@
+experiment_id,run_id,phase,planned_step,actual_train_step,opponent_iq,n_episodes,wins,losses,draws,sum_discounted_return,sum_length_decisions,eval_seed_set,notes
+REF,REF-r01,checkpoint,0,0,50,30,0,30,0,-220.11178895,2460,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,checkpoint,1000,1026,50,30,0,30,0,-220.11178895,2460,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,checkpoint,5000,5141,50,30,0,30,0,-120.03154006,8345,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,checkpoint,10000,10074,50,30,0,30,0,-155.81809872,5568,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,checkpoint,20000,20042,50,30,0,30,0,-166.08649437,4924,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,checkpoint,30000,30001,50,30,0,29,1,-79.31786331,20094,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,checkpoint,40000,40095,50,30,0,30,0,-86.24375127,13285,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,checkpoint,50000,50146,50,30,2,26,2,-75.29289792,24872,,loss >= draw threshold => draw; wins unchanged
+REF,REF-r01,final,60000,60464,50,100,2,93,5,-263.67512352,84226,,loss >= draw threshold => draw; wins unchanged
