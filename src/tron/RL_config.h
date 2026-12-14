@@ -42,6 +42,7 @@ namespace RLConfig {
 
     extern bool PLAY_VS_HUMAN;
     extern bool CLOSE_ENCOUNTER_STARTS;
+    extern bool EVALUATION_MODE; // Automated experiment evaluation uses normal starts
 
     const int PORT = 9999;
     const char* const IP_ADDR = "127.0.0.1";

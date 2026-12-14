@@ -1554,8 +1554,9 @@ void init_game_objects(eGrid *grid){
 
         auto& random = tRandomizer::GetInstance();
 
-        sg_roundMode = sg_blockEscape;
-        if (sg_blockEscape == 3)
+        // Evaluation always uses ordinary starts even during combat or close-start training.
+        sg_roundMode = RLConfig::EVALUATION_MODE ? 0 : sg_blockEscape;
+        if (sg_roundMode == 3)
         {
             if (sg_blockPercent < 0 || sg_blockPercent > 100 ||
                 sg_escapePercent < 0 || sg_escapePercent > 100 - sg_blockPercent)
@@ -1678,6 +1679,7 @@ void init_game_objects(eGrid *grid){
         const bool useCloseStart =
             !useBlockEscape &&
             RLConfig::CLOSE_ENCOUNTER_STARTS &&
+            !RLConfig::EVALUATION_MODE &&
             !RLConfig::PLAY_VS_HUMAN &&
             sn_GetNetState() == nSTANDALONE &&
             eTeam::teams.Len() == 2 &&
@@ -4042,7 +4044,20 @@ static void RLFinishEpisode(
     msg["outcome"] = outcome;
 
     const std::string msgStr = msg.dump();
-    send_message(msgStr.c_str());
+    // Python answers with the mode for the *next* round:
+    // 0=train, 1=evaluate (normal starts), 2=experiment finished.
+    const int nextPhase = send_message(msgStr.c_str());
+    if (nextPhase == 0 || nextPhase == 1 || nextPhase == 2)
+    {
+        RLConfig::EVALUATION_MODE = (nextPhase == 1);
+        if (nextPhase == 2 && sg_currentGame)
+            sg_currentGame->NoLongerGoOn();
+    }
+    else
+    {
+        std::cerr << "[RL PHASE ERROR] Python did not acknowledge episode end"
+                  << std::endl;
+    }
 
     // Prevent another terminal message or episode
     // from being created during this round.

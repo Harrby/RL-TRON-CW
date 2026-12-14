@@ -9,6 +9,8 @@ import sys
 from agents import DummyAgent, DoubleDQNAgent
 from training_config import CHECKPOINT_NAME, MODE, PROFILE_NAME, SETTINGS
 from pathlib import Path
+import os
+from experiment_runner import ExperimentController
 
 
 AGENT_TYPE = "double_dqn"  # "dummy" or "double_dqn" atm
@@ -101,6 +103,16 @@ if __name__ == "__main__":
     if not EVALUATE:
         atexit.register(agent.save, checkpoint_path)
 
+    experiment = None
+    if os.environ.get("TRON_EXPERIMENT") == "1":
+        if EVALUATE or AGENT_TYPE != "double_dqn":
+            raise ValueError("Experiment automation requires a training Double DQN")
+        experiment = ExperimentController(
+            start_step=agent.model.environment_steps,
+            gamma=agent.model.gamma,
+            output_root=Path(__file__).resolve().parents[3] / "results" / "rl",
+        )
+
     print(
         f"Agent: {type(agent).__name__}, evaluation={EVALUATE}",
         flush=True,
@@ -114,17 +126,22 @@ if __name__ == "__main__":
     "completed": 0,
     "episode_steps": 0,
     "episode_return": 0.0,
+    "episode_discounted_return": 0.0,
 }
 
     def process_transition(transition):
         metrics = {}
 
-        if not EVALUATE:
+        training_active = not EVALUATE and (experiment is None or experiment.phase == "train")
+        if training_active:
             metrics = agent.observe(transition)
 
         progress["completed"] += 1
         progress["episode_steps"] += 1
-        progress["episode_return"] += float(transition["reward"])
+        reward = float(transition["reward"])
+        progress["episode_discounted_return"] += (agent.model.gamma **
+            (progress["episode_steps"] - 1)) * reward if AGENT_TYPE == "double_dqn" else reward
+        progress["episode_return"] += reward
 
         if progress["completed"] % 100 == 0:
             print(
@@ -144,10 +161,20 @@ if __name__ == "__main__":
                 flush=True,
             )
 
+            if experiment is not None:
+                experiment.episode_finished(
+                    training_steps=agent.model.environment_steps,
+                    episode_id=transition["episode_id"],
+                    length=progress["episode_steps"],
+                    discounted_return=progress["episode_discounted_return"],
+                    outcome=transition.get("outcome", "unknown"),
+                    truncated=bool(transition.get("truncated", False)),
+                )
             progress["episode_steps"] = 0
             progress["episode_return"] = 0.0
+            progress["episode_discounted_return"] = 0.0
 
-        if not EVALUATE and progress["completed"] % 10000 == 0:
+        if training_active and AGENT_TYPE == "double_dqn" and agent.model.environment_steps % 10000 == 0:
             agent.save(checkpoint_path)
 
     while True:
@@ -163,6 +190,11 @@ if __name__ == "__main__":
                 break
             elif msg == "hello":  # Initial connection check
                 client.sendall(b"0")
+                continue
+            elif msg == "RL_PHASE":
+                # The headless game needs the initial phase before its first spawn.
+                code = experiment.phase_code() if experiment else 0
+                client.sendall(str(code).encode("ascii"))
                 continue
             else:
                 # assume it's a json object
@@ -249,7 +281,9 @@ if __name__ == "__main__":
                         if obj.get("human_control", False):
                             action = int(obj["human_action"])
                         else:
-                            action = agent.act(state, explore=not EVALUATE)
+                            exploration_enabled = not EVALUATE and (
+                                experiment is None or experiment.phase == "train")
+                            action = agent.act(state, explore=exploration_enabled)
 
                         available = state["available_actions"]
 
@@ -325,7 +359,9 @@ if __name__ == "__main__":
 
                         pending_transition = None
 
-                        client.sendall(b"0")  # Acknowledge receipt
+                        # The next-round phase is decided after the completed episode.
+                        code = experiment.phase_code() if experiment else 0
+                        client.sendall(str(code).encode("ascii"))
 
                     else:
                         client.send("MESSAGE RECEIVED".encode("utf-8"))

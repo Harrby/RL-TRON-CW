@@ -13,6 +13,7 @@ namespace RLConfig
     bool HUMAN_CONTROL = false;
     bool PLAY_VS_HUMAN = false;
     bool CLOSE_ENCOUNTER_STARTS = true;
+    bool EVALUATION_MODE = false;
 }
 
 namespace

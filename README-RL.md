@@ -602,6 +602,49 @@ Repository Root/
 
 ---
 
+## Automated Experiment Evaluation (opt-in)
+
+The `experiment` command keeps one Python agent and one dedicated game running
+through training and periodic greedy evaluation.
+
+**Terminal 1 (Python):**
+
+```bash
+TRON_TRAIN_STEPS=60000 ./rl experiment standard experiment_agent.pt E01 E01-R1
+```
+
+**Terminal 2 (headless game):**
+
+```bash
+./rl game normal
+```
+
+The defaults are a 60,000-training-decision budget; evaluations at steps 0,
+1,000, 5,000, and every 10,000 steps, plus final evaluation. Checkpoint
+batches have 30 completed games and final evaluation has 100. Evaluation
+starts **after the current training round finishes**, so `actual_train_step`
+may exceed `planned_step`.
+
+Override the schedule as needed:
+
+```bash
+TRON_TRAIN_STEPS=80000 TRON_EVAL_INTERVAL=5000 \
+TRON_EVAL_EPISODES=30 TRON_FINAL_EVAL_EPISODES=100 \
+./rl experiment standard experiment_agent.pt E02 E02-R1
+```
+
+Results appear in `results/rl/<RUN_ID>/evaluation_episodes.csv` and
+`evaluation_batches.csv`. Paste the **batch** CSV data into columns A–N of
+the workbook's Evaluation Batches sheet (not the header). The episode CSV
+preserves the raw outcomes as an audit trail.
+
+Use a different `RUN_ID` for each fresh run; experiment mode deliberately
+refuses to overwrite existing CSV results. A single rolling `.pt` checkpoint
+is used for training saves and at normal exit; intermediate model snapshots
+are **not** saved. 
+
+---
+
 ## 8. Building and Troubleshooting
 
 ### 8.1 When to Rebuild

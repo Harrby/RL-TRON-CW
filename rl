@@ -10,11 +10,12 @@ usage() {
 Usage:
   ./rl play CHECKPOINT
   ./rl train {standard|block_escape} CHECKPOINT
+  ./rl experiment {standard|block_escape} CHECKPOINT EXPERIMENT_ID RUN_ID
   ./rl eval CHECKPOINT
   ./rl game {normal|block|escape|mixed}
 
 play starts a graphical game and its Python agent.
-For headless runs, start train or eval, then game in another terminal.
+For headless runs, start train, experiment or eval, then game in another terminal.
 EOF
 }
 
@@ -73,6 +74,19 @@ case "${1:-help}" in
             *) fail "Unknown training profile: $2" ;;
         esac
         export TRON_MODE=train TRON_PROFILE="$2"
+        exec "$agent_dir/.venv/bin/python" "$agent_dir/rl_agent.py"
+        ;;
+
+    experiment)
+        [[ $# == 5 ]] || fail "Usage: ./rl experiment PROFILE CHECKPOINT EXPERIMENT_ID RUN_ID"
+        select_checkpoint "$3"
+        case "$2" in
+            standard) ;;
+            block_escape) require_checkpoint ;;
+            *) fail "Unknown training profile: $2" ;;
+        esac
+        export TRON_MODE=train TRON_PROFILE="$2"
+        export TRON_EXPERIMENT=1 TRON_EXPERIMENT_ID="$4" TRON_RUN_ID="$5"
         exec "$agent_dir/.venv/bin/python" "$agent_dir/rl_agent.py"
         ;;
 

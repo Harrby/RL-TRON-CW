@@ -700,6 +700,16 @@ void sg_RunHeadlessRLGame()
                                 "Python agent unavailable");
     }
 
+    // Get the initial experiment phase before the first game objects spawn.
+    // The next phases arrive as acknowledgements to EPISODE_END messages.
+    const int initialPhase = send_message("RL_PHASE");
+    if (initialPhase < 0 || initialPhase > 1)
+    {
+        throw tGenericException("Could not obtain the initial RL phase.",
+                                "Python agent unavailable");
+    }
+    RLConfig::EVALUATION_MODE = (initialPhase == 1);
+
     std::cout << "[RL] Python ready" << std::endl;
     try
     {
