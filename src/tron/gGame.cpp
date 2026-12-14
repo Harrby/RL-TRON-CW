@@ -4044,7 +4044,8 @@ static void RLFinishEpisode(
     msg["outcome"] = outcome;
 
     const std::string msgStr = msg.dump();
-    // Python answers with the mode for the *next* round:
+
+    // Python answers with the mode for the next round:
     // 0=train, 1=evaluate (normal starts), 2=experiment finished.
     const int nextPhase = send_message(msgStr.c_str());
     if (nextPhase == 0 || nextPhase == 1 || nextPhase == 2)

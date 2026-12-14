@@ -701,7 +701,6 @@ void sg_RunHeadlessRLGame()
     }
 
     // Get the initial experiment phase before the first game objects spawn.
-    // The next phases arrive as acknowledgements to EPISODE_END messages.
     const int initialPhase = send_message("RL_PHASE");
     if (initialPhase < 0 || initialPhase > 1)
     {

@@ -1,9 +1,3 @@
-"""Round-boundary evaluation schedule and CSV reporting for RL experiments.
-
-This module intentionally has no dependency on Torch or the game engine. The
-experiment controller is opt-in and does not alter ordinary train/eval/play.
-"""
-
 import csv
 import os
 import re
@@ -37,11 +31,6 @@ def _identifier(name, default):
 
 
 class ExperimentController:
-    """Controls train/evaluate/stop, switching only after EPISODE_END.
-
-    Codes are understood by C++: 0=train, 1=evaluate, 2=stop.
-    """
-
     def __init__(self, *, start_step, gamma, output_root):
         self.experiment_id = _identifier("TRON_EXPERIMENT_ID", "reference")
         self.run_id = _identifier("TRON_RUN_ID", "reference-R1")
@@ -58,18 +47,16 @@ class ExperimentController:
         self.batches_csv = self.output_dir / "evaluation_batches.csv"
         self.episodes_csv = self.output_dir / "evaluation_episodes.csv"
 
-        # Never silently append duplicate results to a previous experiment run.
+        # Never append duplicate results to a previous experiment run
         if self.batches_csv.exists() or self.episodes_csv.exists():
             raise FileExistsError(
-                f"Evaluation CSV files already exist in {self.output_dir}; "
-                "use a new TRON_RUN_ID for a new experiment run"
+                f"Evaluation CSV files already exist in {self.output_dir}. Use a new TRON_RUN_ID for a new experiment run"
             )
-        for path, fields in ((self.batches_csv, BATCH_FIELDS),
-                             (self.episodes_csv, EPISODE_FIELDS)):
+        for path, fields in ((self.batches_csv, BATCH_FIELDS), (self.episodes_csv, EPISODE_FIELDS)):
             with path.open("w", newline="", encoding="utf-8") as stream:
                 csv.DictWriter(stream, fieldnames=fields).writeheader()
 
-        # Include the initial, early, regular and final checkpoints when in range.
+        # Include the initial, early, regular and final checkpoints when in range
         milestones = sorted(set(
             [0, self.budget]
             + [s for s in (1000, 5000) if s < self.budget]
@@ -102,9 +89,7 @@ class ExperimentController:
         print(f"[EVAL START] planned={planned} actual={actual} "
               f"episodes={self.batch['target']}", flush=True)
 
-    def episode_finished(self, *, training_steps, episode_id, length,
-                         discounted_return, outcome, truncated):
-        """Called after processing the final transition, before C++ starts next round."""
+    def episode_finished(self, *, training_steps, episode_id, length, discounted_return, outcome, truncated):
         if self.phase == "train":
             if training_steps >= self.budget:
                 self._start_evaluation(self.budget, training_steps)
@@ -122,8 +107,7 @@ class ExperimentController:
             return self.phase_code()
 
         batch = self.batch
-        reported = ("draw" if outcome == "loss" and length >= self.draw_decisions
-                    else outcome)
+        reported = ("draw" if outcome == "loss" and length >= self.draw_decisions else outcome)
         batch[{"win": "wins", "loss": "losses", "draw": "draws"}[reported]] += 1
         batch["episodes"] += 1
         batch["return_sum"] += discounted_return

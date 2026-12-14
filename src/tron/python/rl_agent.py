@@ -61,9 +61,6 @@ def receive_message(sock):
     return message.decode("utf-8")
 
 if __name__ == "__main__":
-    # Use one fixed seed for fresh automated experiments. Apply it before
-    # creating the neural network, choosing exploratory actions, or sampling replay.
-    # This does NOT seed Armagetron's separate C++ randomizer.
     if os.environ.get("TRON_EXPERIMENT") == "1":
         seed = int(os.environ.get("TRON_SEED", "42"))
         if not 0 <= seed <= 2**32 - 1:
@@ -72,7 +69,7 @@ if __name__ == "__main__":
         torch.manual_seed(seed)
         if torch.cuda.is_available():
             torch.cuda.manual_seed_all(seed)
-        print(f"[SEED] python={seed} (game RNG not seeded)", flush=True)
+        print(f"[SEED] python={seed}", flush=True)
 
     # PORT: 9999
     server = socket.socket()
