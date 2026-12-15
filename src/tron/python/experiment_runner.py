@@ -1,3 +1,6 @@
+import json
+from dataclasses import asdict
+import training_config as config
 import csv
 import os
 import re
@@ -34,13 +37,13 @@ class ExperimentController:
     def __init__(self, *, start_step, gamma, output_root):
         self.experiment_id = _identifier("TRON_EXPERIMENT_ID", "reference")
         self.run_id = _identifier("TRON_RUN_ID", "reference-R1")
-        self.budget = _positive_int("TRON_TRAIN_STEPS", 60_000)
-        self.interval = _positive_int("TRON_EVAL_INTERVAL", 10_000)
-        self.checkpoint_episodes = _positive_int("TRON_EVAL_EPISODES", 30)
-        self.final_episodes = _positive_int("TRON_FINAL_EVAL_EPISODES", 100)
-        self.draw_decisions = _positive_int("TRON_DRAW_DECISIONS", 1200)
-        self.opponent_iq = int(os.environ.get("TRON_EVAL_IQ", "40"))
-        self.python_seed = int(os.environ.get("TRON_SEED", "67"))
+        self.budget = _positive_int("TRON_TRAIN_STEPS", config.TRAIN_STEPS)
+        self.interval = _positive_int("TRON_EVAL_INTERVAL", config.EVAL_INTERVAL)
+        self.checkpoint_episodes = _positive_int("TRON_EVAL_EPISODES", config.EVAL_EPISODES)
+        self.final_episodes = _positive_int("TRON_FINAL_EVAL_EPISODES", config.FINAL_EVAL_EPISODES)
+        self.draw_decisions = _positive_int("TRON_DRAW_DECISIONS", config.DRAW_DECISIONS)
+        self.opponent_iq = int(os.environ.get("TRON_EVAL_IQ", str(config.EVAL_IQ)))
+        self.python_seed = config.SEED
         self.gamma = float(gamma)
         self.output_dir = Path(output_root) / self.run_id
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -55,6 +58,16 @@ class ExperimentController:
         for path, fields in ((self.batches_csv, BATCH_FIELDS), (self.episodes_csv, EPISODE_FIELDS)):
             with path.open("w", newline="", encoding="utf-8") as stream:
                 csv.DictWriter(stream, fieldnames=fields).writeheader()
+
+        manifest = {
+            "experiment_id": self.experiment_id, "run_id": self.run_id,
+            "profile": config.PROFILE_NAME, "checkpoint": config.CHECKPOINT_NAME,
+            "settings": asdict(config.SETTINGS), "python_seed": self.python_seed,
+            "start_step": start_step, "budget": self.budget, "interval": self.interval,
+            "checkpoint_episodes": self.checkpoint_episodes, "final_episodes": self.final_episodes,
+            "draw_decisions": self.draw_decisions, "opponent_iq_label": self.opponent_iq,
+        }
+        (self.output_dir / "settings.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
         # Include the initial, early, regular and final checkpoints when in range
         milestones = sorted(set(

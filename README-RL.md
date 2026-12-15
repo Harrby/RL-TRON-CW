@@ -92,8 +92,8 @@ Override these directly in Terminal 1.
 
 | Variable | Default | Description |
 |---|---:|---|
-| `TRON_TRAIN_STEPS` | `60000` | Total training decision budget |
-| `TRON_EVAL_INTERVAL` | `10000` | Decisions between evaluations |
+| `TRON_TRAIN_STEPS` | `110000` | Total training decision budget |
+| `TRON_EVAL_INTERVAL` | `5000` | Decisions between evaluations |
 | `TRON_EVAL_EPISODES` | `30` | Games per intermediate evaluation |
 | `TRON_FINAL_EVAL_EPISODES` | `100` | Games in the final evaluation |
 | `TRON_DRAW_DECISIONS` | `1200` | Loss duration threshold for reporting a draw |
@@ -125,6 +125,7 @@ TRON_SEED=123 \
 
 ```text
 results/rl/<RUN_ID>/
+├── settings.json
 ├── evaluation_batches.csv
 └── evaluation_episodes.csv
 ```
@@ -157,9 +158,9 @@ Shared across all game presets.
 | `SP_NUM_AIS` | `1` | Number of AI opponents |
 | `SP_AUTO_AIS` | `0` | Automatic opponent count adjustment |
 | `SP_MIN_PLAYERS` | `2` | Minimum player count |
-| `SP_SIZE_FACTOR` | `-5` | Arena size. Lower values produce smaller arenas |
+| `SP_SIZE_FACTOR` | `-4` | Arena size. Lower values produce smaller arenas |
 | `CYCLE_RUBBER` | `10` | Rubber capacity |
-| `SP_WALLS_LENGTH` | `250` | Trail length in world units. Use `-1` for unlimited trails |
+| `SP_WALLS_LENGTH` | `300` | Trail length in world units. Use `-1` for unlimited trails |
 | `SP_WALLS_STAY_UP_DELAY` | `0` | Seconds trails remain after death |
 | `SP_FINISH_TYPE` | `0` | Express round ending |
 | `RL_FAST_TRAINING` | `1` | Accelerated headless simulation |
@@ -176,7 +177,9 @@ Each preset includes `match.cfg` before applying its own settings.
 
 | Preset | Description |
 |---|---|
-| `normal` | Standard matches with occasional close starts |
+| `normal`, `proactive` | Workbook arena with 25% eligible close starts |
+| `START-NORMAL` | Same arena, no close starts |
+| `main` | Original main arena size -5 and trail 250 |
 | `block` | Agent starts ahead and must trap its opponent, then turn away and survive |
 | `escape` | Agent starts behind and must escape a scripted blocking manoeuvre |
 | `mixed` | Random selection of scenarios each round |
@@ -234,53 +237,53 @@ Normal rounds receive the remaining percentage.
 
 ## Training Hyperparameters
 
-### Training Profiles
+### One configuration file
 
-**File:** `src/tron/python/training_config.py`
+Use `./rl settings REF` to inspect the defaults and list profiles.
+In `src/tron/python/training_config.py`, add a profile to `PROFILES` with
+`"MY-TEST": replace(REF, dueling=True, n_steps=1),` to combine switches.
+The first argument after `experiment` selects the profile. The experiment ID
+only labels the CSV. Use the same name for both to avoid mislabelling.
 
-| Parameter | `standard` | `block_escape` |
-|---|---:|---:|
-| Existing checkpoint required | No | Yes |
-| Learning rate | `1e-4` when fresh | `1e-4` override |
-| Epsilon | `1.0 → 0.05` | Fixed `0.12` |
-| Straight exploration weight | `0.90` | `0.60` |
-| Left exploration weight | `0.05` | `0.20` |
-| Right exploration weight | `0.05` | `0.20` |
+| Profile | Change relative to REF |
+|---|---|
+| `standard`, `REF` | Full observations, Double DQN, 3 steps, territory shaping at 1.0 |
+| `DUEL` | Separate state value and action advantages |
+| `LEARN-N1` | One-step returns |
+| `TERR-01` | Disable shaping, keep territory inputs |
+| `TERR-10` | Hide territory inputs, keep shaping |
+| `TERR-00`, `OBS-04` | Disable both |
+| `OBS-01`, `OBS-02`, `OBS-03` | Rays only, then add base scalars, then add local grid. No territory or shaping |
+| `OBS-NOBASE`, `OBS-NOLOCAL`, `OBS-NOGLOBAL` | Remove just that input from the network |
+| `REWARD-STEP0` | Zero ordinary training reward, preserve evaluation rewards |
+| `START-NORMAL` | Use with `./rl game START-NORMAL` to disable close starts |
+| `block_escape` | Existing checkpoint, epsilon 0.12, action weights 0.60/0.20/0.20 |
+| `proactive` | Recovered multi-change preset, including 10 steps, duelling, success replay and extended exploration |
 
-Modify the corresponding entry in `PROFILES` to adjust these settings.
+For each new comparison use an unused checkpoint and run ID. For example:
 
-```python
-"block_escape": TrainingSettings(
-    fixed_epsilon=0.12,
-    learning_rate_override=1e-4,
-    exploration_weights=(0.60, 0.20, 0.20),
-),
+```bash
+./rl experiment DUEL duel_67.pt DUEL DUEL-r01
+# Second terminal
+./rl game normal
 ```
 
-- `fixed_epsilon=None` uses the standard decay schedule.
-- `learning_rate_override` is applied after loading the checkpoint.
-- Exploration weights apply only when selecting exploratory actions.
+REF uses 110k training decisions, gamma 0.995, Adam at 0.0001, batch 32,
+10k replay, 1k warm-up, learning every 5 decisions, target sync every
+250 updates and gradient clipping at 10. Epsilon falls from 1 to 0.05 over
+100k decisions after warm-up. Random action weights are 0.90/0.05/0.05.
+Success replay, tactical exploration and cyclic exploration default to off.
+The recovered proactive profile restarts exploration at 201k, beyond the REF budget.
+Its training step reward replaces the game step reward with -0.008.
 
-### Double DQN Parameters
-
-**File:** `src/tron/python/DQN.py`  
-**Class:** `DoubleQNetwork`
-
-| Hyperparameter | Default | Location |
-|---|---:|---|
-| Adam learning rate | `1e-4` | `__init__()` |
-| Discount factor | `0.995` | `self.gamma` |
-| Multi-step return | `3` | `self.n_steps` |
-| Replay capacity | `10000` | `self.memory` |
-| Batch size | `32` | `self.batch_size` |
-| Replay warm-up | `1000` | `self.learning_starts` |
-| Initial epsilon | `1.0` | `epsilon()` |
-| Minimum epsilon | `0.05` | `epsilon()` |
-| Linear epsilon decay | `50000` steps after warm-up | `epsilon()` |
-| Learning frequency | Every 5 training decisions | `observe()` |
-| Target network update | Every 250 learning updates | `learn()` |
-| Gradient clipping | `10.0` | `learn()` |
-| Loss function | Smooth L1 | `learn()` |
+The workbook arena and trail defaults are -4 and 300. Use `./rl game main`
+for the earlier -5 and 250 pair. Record the actual game preset separately.
+Python cannot verify the game launched in another terminal.
+The run directory contains `settings.json` and both original CSV files.
+Use a fresh run ID when resuming. Loading a checkpoint restores optimiser state,
+including learning rate unless `learning_rate_override` is set.
+Evaluation reads the architecture from the checkpoint.
+Only load checkpoints you trust.
 
 ### Rewards and Decision Frequency
 
@@ -301,29 +304,13 @@ Additional rewards defined in `src/tron/gGame.cpp`:
 | Survival without completing a block | `0.0` terminal reward |
 | Escape scenario step reward | `-0.01` per decision |
 
-### Territory Shaping
+### Territory shaping
 
-**File:** `src/tron/python/DQN.py` → `learn()`
-
-Territory shaping is currently enabled through the training target.
-
-```python
-targets = rewards + discounts * next_q + shaping
-```
-
-To disable territory shaping:
-
-```python
-targets = rewards + discounts * next_q
-```
-
-To adjust its strength, multiply `shaping` by the desired coefficient.
-
-```python
-targets = rewards + discounts * next_q + 0.5 * shaping
-```
-
-Territory observations remain available to the network in all three configurations. Reported episode returns exclude the shaping term.
+In `training_config.py`, set `territory_shaping` to 0 to disable the reward term,
+1 for REF or a fractional value to reduce its strength. The separate
+`territory_features` flag controls what the policy sees. The raw grid and
+territory values remain available for reward calculation. Reported returns
+exclude shaping.
 
 ---
 

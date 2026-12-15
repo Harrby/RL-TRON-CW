@@ -8,12 +8,13 @@ agent_dir="$root/src/tron/python"
 usage() {
     cat <<'EOF'
 Usage:
+  ./rl settings [PROFILE]
   ./rl watch CHECKPOINT
   ./rl play CHECKPOINT
-  ./rl train {standard|block_escape} CHECKPOINT
-  ./rl experiment {standard|block_escape} CHECKPOINT EXPERIMENT_ID RUN_ID
+  ./rl train PROFILE CHECKPOINT
+  ./rl experiment PROFILE CHECKPOINT EXPERIMENT_ID RUN_ID
   ./rl eval CHECKPOINT
-  ./rl game {normal|block|escape|mixed}
+  ./rl game {normal|START-NORMAL|main|block|escape|mixed|proactive}
 
 play starts a graphical game and its Python agent.
 For headless runs, start train, experiment or eval, then game in another terminal.
@@ -57,6 +58,11 @@ run_game() {
 }
 
 case "${1:-help}" in
+    settings)
+        [[ $# -le 2 ]] || fail "Usage: ./rl settings [PROFILE]"
+        export TRON_PROFILE="${2:-standard}"
+        exec "$agent_dir/.venv/bin/python" "$agent_dir/training_config.py"
+        ;;
     watch)
         [[ $# == 2 ]] || fail "Usage: ./rl watch CHECKPOINT"
         select_checkpoint "$2"
@@ -77,11 +83,8 @@ case "${1:-help}" in
     train)
         [[ $# == 3 ]] || fail "Usage: ./rl train PROFILE CHECKPOINT"
         select_checkpoint "$3"
-        case "$2" in
-            standard) ;;
-            block_escape) require_checkpoint ;;
-            *) fail "Unknown training profile: $2" ;;
-        esac
+        # training_config.py validates the profile against PROFILES.
+        if [[ "$2" == block_escape ]]; then require_checkpoint; fi
         export TRON_MODE=train TRON_PROFILE="$2"
         exec "$agent_dir/.venv/bin/python" "$agent_dir/rl_agent.py"
         ;;
@@ -89,11 +92,8 @@ case "${1:-help}" in
     experiment)
         [[ $# == 5 ]] || fail "Usage: ./rl experiment PROFILE CHECKPOINT EXPERIMENT_ID RUN_ID"
         select_checkpoint "$3"
-        case "$2" in
-            standard) ;;
-            block_escape) require_checkpoint ;;
-            *) fail "Unknown training profile: $2" ;;
-        esac
+        # training_config.py validates the profile against PROFILES.
+        if [[ "$2" == block_escape ]]; then require_checkpoint; fi
         export TRON_MODE=train TRON_PROFILE="$2"
         export TRON_EXPERIMENT=1 TRON_EXPERIMENT_ID="$4" TRON_RUN_ID="$5"
         exec "$agent_dir/.venv/bin/python" "$agent_dir/rl_agent.py"
@@ -110,7 +110,8 @@ case "${1:-help}" in
     game)
         [[ $# == 2 ]] || fail "Usage: ./rl game SCENARIO"
         case "$2" in
-            normal|block|escape|mixed)
+            proactive) run_game test_server_g++ normal --headless-rl ;;
+            normal|START-NORMAL|main|block|escape|mixed)
                 run_game test_server_g++ "$2" --headless-rl
                 ;;
             *) fail "Unknown game scenario: $2" ;;

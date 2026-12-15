@@ -7,7 +7,7 @@ import json
 import time
 import sys
 from agents import DummyAgent, DoubleDQNAgent
-from training_config import CHECKPOINT_NAME, MODE, PROFILE_NAME, SETTINGS
+from training_config import CHECKPOINT_NAME, MODE, PROFILE_NAME, SETTINGS, SEED
 from pathlib import Path
 import os
 import random
@@ -62,7 +62,7 @@ def receive_message(sock):
 
 if __name__ == "__main__":
     if os.environ.get("TRON_EXPERIMENT") == "1":
-        seed = int(os.environ.get("TRON_SEED", "67"))
+        seed = SEED
         if not 0 <= seed <= 2**32 - 1:
             raise ValueError("TRON_SEED must be an integer between 0 and 4294967295")
         random.seed(seed)
@@ -111,8 +111,6 @@ if __name__ == "__main__":
             flush=True,
         )
 
-    if not EVALUATE:
-        atexit.register(agent.save, checkpoint_path)
 
     experiment = None
     if os.environ.get("TRON_EXPERIMENT") == "1":
@@ -123,6 +121,9 @@ if __name__ == "__main__":
             gamma=agent.model.gamma,
             output_root=Path(__file__).resolve().parents[3] / "results" / "rl",
         )
+
+    if not EVALUATE:
+        atexit.register(agent.save, checkpoint_path)
 
     print(
         f"Agent: {type(agent).__name__}, evaluation={EVALUATE}",
@@ -185,7 +186,7 @@ if __name__ == "__main__":
             progress["episode_return"] = 0.0
             progress["episode_discounted_return"] = 0.0
 
-        if training_active and AGENT_TYPE == "double_dqn" and agent.model.environment_steps % 10000 == 0:
+        if training_active and AGENT_TYPE == "double_dqn" and agent.model.environment_steps % SETTINGS.checkpoint_every == 0:
             agent.save(checkpoint_path)
 
     while True:
@@ -335,7 +336,11 @@ if __name__ == "__main__":
                             raise ValueError("Duplicate step reward")
 
                         # Add the ordinary step reward.
-                        pending_transition["reward"] += float(obj["reward"])
+                        step_reward = float(obj["reward"])
+                        training = not EVALUATE and (experiment is None or experiment.phase == "train")
+                        if training and SETTINGS.step_reward_override is not None:
+                            step_reward = SETTINGS.step_reward_override
+                        pending_transition["reward"] += step_reward
                         pending_transition["reward_received"] = True
 
                         client.sendall(b"0")  # Acknowledge receipt
