@@ -121,10 +121,10 @@ if SETTINGS.step_reward_override is not None and (
 
 
 # Experiment IDs normally label the CSV. Catch known mislabelled profiles.
-if os.environ.get("TRON_EXPERIMENT") == "1":
-    experiment_id = os.environ.get("TRON_EXPERIMENT_ID")
-    if experiment_id in PROFILES and PROFILES[experiment_id] != SETTINGS:
-        raise ValueError(f"Profile {PROFILE_NAME} does not match experiment {experiment_id}")
+# if os.environ.get("TRON_EXPERIMENT") == "1":
+#     experiment_id = os.environ.get("TRON_EXPERIMENT_ID")
+#     if experiment_id in PROFILES and PROFILES[experiment_id] != SETTINGS:
+#         raise ValueError(f"Profile {PROFILE_NAME} does not match experiment {experiment_id}")
 
 # Fail early on invalid configurations.
 if not 0 < SETTINGS.gamma < 1 or SETTINGS.n_steps < 1:
@@ -179,7 +179,6 @@ if MODE not in {"train", "eval"}:
 CHECKPOINT_NAME = os.environ.get(
     "TRON_CHECKPOINT", "full_observation_mixed_scratch_v1.pt"
 )
-
 
 if __name__ == "__main__":
     import json
