@@ -4051,8 +4051,16 @@ static void RLFinishEpisode(
     if (nextPhase == 0 || nextPhase == 1 || nextPhase == 2)
     {
         RLConfig::EVALUATION_MODE = (nextPhase == 1);
-        if (nextPhase == 2 && sg_currentGame)
-            sg_currentGame->NoLongerGoOn();
+        if (nextPhase == 2)
+        {
+            std::cout << "[RL] Experiment complete. Shutting down."
+                    << std::endl;
+
+            if (sg_currentGame)
+                sg_currentGame->NoLongerGoOn();
+
+            uMenu::quickexit = uMenu::QuickExit_Total;
+        }
     }
     else
     {

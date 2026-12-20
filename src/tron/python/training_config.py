@@ -54,7 +54,7 @@ class TrainingSettings:
 
 # Workbook protocol. Environment variables still take precedence.
 TRAIN_STEPS = 110_000
-EVAL_INTERVAL = 5_000
+EVAL_INTERVAL = 10_000
 EVAL_EPISODES = 30
 FINAL_EVAL_EPISODES = 100
 DRAW_DECISIONS = 1_200
@@ -63,24 +63,38 @@ SEED = int(os.environ.get("TRON_SEED", "67"))
 
 # Add a variant with replace(REF, ...). Keep the reference fixed.
 REF = TrainingSettings()
+DUEL = replace(REF, dueling=True)
 NO_TERRITORY = replace(REF, territory_features=False, territory_shaping=0.0)
 PROFILES = {
-    "standard": REF,
     "REF": REF,
-    "DUEL": replace(REF, dueling=True),
+    "DUEL": DUEL,
+    "standard": REF,
     "LEARN-N1": replace(REF, n_steps=1),
-    "TERR-01": replace(REF, territory_shaping=0.0),
     "TERR-10": replace(REF, territory_features=False),
-    "TERR-00": NO_TERRITORY,
-    "OBS-01": replace(NO_TERRITORY, base_scalars=False, local_grid=False, global_grid=False),
-    "OBS-02": replace(NO_TERRITORY, local_grid=False, global_grid=False),
-    "OBS-03": replace(NO_TERRITORY, global_grid=False),
-    "OBS-04": NO_TERRITORY,
-    "OBS-NOLOCAL": replace(REF, local_grid=False),
-    "OBS-NOGLOBAL": replace(REF, global_grid=False),
-    "OBS-NOBASE": replace(REF, base_scalars=False),
-    "REWARD-STEP0": replace(REF, step_reward_override=0.0),
-    "START-NORMAL": REF,  # use ./rl game START-NORMAL
+    "TERR-01": replace(REF, territory_shaping=0.0),
+
+    "DUEL-S1": replace(DUEL, success_capacity=1_000, success_samples=8),
+    "DUEL-S2": replace(DUEL, success_capacity=5_000, success_samples=8),
+
+    "DUEL-CYC": replace(
+        DUEL,
+        cyclic_exploration=True,
+        exploration_restart_step=70_000,
+        exploration_restart_interval=20_000,
+        exploration_restart_decay=10_000,
+        exploration_restart_epsilon=0.50,
+    ),
+
+    "DUEL-TAC": replace(
+        DUEL,
+        tactical_exploration=True,
+        tactical_exploration_start=70_000,
+        tactical_epsilon=0.50,
+        tactical_distance_cells=3.0,
+        tactical_weights=(0.90, 0.05, 0.05),
+    ),
+
+    "DUEL-N10": replace(DUEL, n_steps=10),
 
     "proactive": TrainingSettings(
         fixed_epsilon=None,
