@@ -1,3 +1,4 @@
+from evaluation_constants import EVAL_MODE
 from collections import deque
 import torch
 
@@ -72,6 +73,24 @@ def prepare_observations(observation):
 
     territory = torch.tensor(territory_features(global_grid), dtype=torch.float32)
     features = torch.cat((sensors, scalars, territory))
+
+    #----------------- Ablation tests to adjust the features --------------
+    # [Rays enabled, Local grid enabled, Global grid enabled, scalars & territory enabled]
+    enable = [[True,True,True,True], [True,False,False,  False], [True,True,False,  False],[True,True,True, False],[False,True,True, False],[True,False,True, False],[False,True,False, False],[False,False,True, False],
+                                     [True,False,False,  True], [True,True,False,  True],[True,True,True, True],[False,True,True, True],[True,False,True, True],[False,True,False, True],[False,False,True, True]]
+    mode = enable[EVAL_MODE]
+
+    if not mode[0]: # Disable the entries that are "false" in 'enabled' array
+        features[:sensors.shape[0]] = 0
+    if not mode[3]:
+        features[sensors.shape[0] : ] = 0
+    if not mode[1]: 
+        local_grid.zero_()
+    if not mode[2]:
+        global_grid.zero_()
+    #----------------------------------------------------------------------
+
+
 
     if not torch.isfinite(features).all().item():
         raise ValueError("Features contain invalid numbers")

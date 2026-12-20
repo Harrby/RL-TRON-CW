@@ -1,0 +1,10 @@
+experiment_id,run_id,phase,planned_step,actual_train_step,opponent_iq,n_episodes,wins,losses,draws,sum_discounted_return,sum_length_decisions,python_seed
+sLOCAL,sLOCAL,checkpoint,0,0,40,30,0,30,0,-238.77860079,1800,67
+sLOCAL,sLOCAL,checkpoint,1000,1026,40,30,0,30,0,-238.77860079,1800,67
+sLOCAL,sLOCAL,checkpoint,5000,5040,40,30,0,30,0,-195.02309375,3480,67
+sLOCAL,sLOCAL,checkpoint,10000,10061,40,30,0,30,0,-171.60537784,4620,67
+sLOCAL,sLOCAL,checkpoint,20000,20042,40,30,0,30,0,-117.45802569,8604,67
+sLOCAL,sLOCAL,checkpoint,30000,30039,40,30,0,30,0,-149.51600124,5940,67
+sLOCAL,sLOCAL,checkpoint,40000,40115,40,30,1,29,0,-84.11561447,14764,67
+sLOCAL,sLOCAL,checkpoint,50000,50119,40,30,19,11,0,1.16123387,4090,67
+sLOCAL,sLOCAL,final,60000,60071,40,100,6,92,2,-240.72939782,62862,67
