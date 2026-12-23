@@ -252,6 +252,19 @@ class DoubleQNetwork:
 
         self.environment_steps += 1
 
+        if (
+            SETTINGS.lr_decay_step is not None
+            and self.environment_steps == SETTINGS.lr_decay_step
+        ):
+            for group in self.optimiser.param_groups:
+                group["lr"] *= SETTINGS.lr_decay_factor
+
+            print(
+                f"[LR DECAY] step={self.environment_steps} "
+                f"lr={self.optimiser.param_groups[0]['lr']}",
+                flush=True,
+            )
+
         if len(self.memory) < max(self.learning_starts, self.batch_size):
             return None
 

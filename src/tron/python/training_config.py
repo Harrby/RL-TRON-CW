@@ -28,6 +28,8 @@ class TrainingSettings:
     pool_size: int = 4
     gradient_clip: float = 10.0
     learning_rate: float = 1e-4
+    lr_decay_step: int | None = None
+    lr_decay_factor: float = 1.0
     # None keeps the game reward. An override replaces only ordinary
     # step rewards in training. Evaluation always uses game rewards.
     step_reward_override: float | None = None
@@ -95,6 +97,91 @@ PROFILES = {
     ),
 
     "DUEL-N10": replace(DUEL, n_steps=10),
+
+    "DUEL-LR50": replace(
+        REF,
+        dueling=True,
+        learning_rate=5e-5,
+    ),
+
+    "DUEL-LR25": replace(
+        REF,
+        dueling=True,
+        learning_rate=2.5e-5,
+    ),
+
+    "DUEL-S4": replace(
+        REF,
+        dueling=True,
+        success_capacity=1_000,
+        success_samples=4,
+    ),
+
+    "DUEL-S2B": replace(
+        REF,
+        dueling=True,
+        success_capacity=1_000,
+        success_samples=2,
+    ),
+
+    "DUEL-N5": replace(
+        REF,
+        dueling=True,
+        n_steps=5,
+    ),
+
+    "DUEL-N5-DECAY": replace(
+        REF,
+        dueling=True,
+        n_steps=5,
+        lr_decay_step=70_000,
+        lr_decay_factor=0.25,
+    ),
+
+    "DUEL-N5-EPS": replace(
+        REF,
+        dueling=True,
+        n_steps=5,
+        epsilon_end=0.15,
+    ),
+
+    "DUEL-N5-SR": replace(
+        REF,
+        dueling=True,
+        n_steps=5,
+        success_capacity=1_000,
+        success_samples=2,
+        success_tail=100,
+    ),
+
+    "REF-N5": replace(
+        REF,
+        n_steps=5,
+    ),
+
+    "REF-DECAY": replace(
+        REF,
+        lr_decay_step=70_000,
+        lr_decay_factor=0.25,
+    ),
+
+    "REF-N5-DECAY": replace(
+        REF,
+        n_steps=5,
+        lr_decay_step=70_000,
+        lr_decay_factor=0.25,
+    ),
+
+    "DUEL-N5-COMBO": replace(
+        REF,
+        dueling=True,
+        n_steps=5,
+        lr_decay_step=70_000,
+        lr_decay_factor=0.25,
+        success_capacity=1_000,
+        success_samples=2,
+        success_tail=100,
+    ),
 
     "proactive": TrainingSettings(
         fixed_epsilon=None,

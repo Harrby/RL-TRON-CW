@@ -1,0 +1,4 @@
+experiment_id,run_id,phase,planned_step,actual_train_step,opponent_iq,n_episodes,wins,losses,draws,sum_discounted_return,sum_length_decisions,python_seed
+DUEL-N5-DECAY,DUEL-N5-DECAY-ML-67,checkpoint,0,0,40,30,0,30,0,-223.40931913,2338,67
+DUEL-N5-DECAY,DUEL-N5-DECAY-ML-67,checkpoint,1000,1004,40,30,0,30,0,-223.35445651,2340,67
+DUEL-N5-DECAY,DUEL-N5-DECAY-ML-67,checkpoint,5000,5023,40,30,0,30,0,-204.83880217,3060,67
