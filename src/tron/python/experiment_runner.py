@@ -14,7 +14,7 @@ EPISODE_FIELDS = [
     "evaluation_episode", "game_episode_id", "raw_outcome", "reported_outcome",
     "length_decisions", "discounted_extrinsic_return", "truncated",
 ]
-
+TRAINING_FIELDS = ["experiment_id", "run_id", "episode", "actual_train_step", "opponent_iq", "raw_outcome", "reported_outcome", "discounted_extrinsic_return", "length_decisions", "truncated"]
 
 def _positive_int(name, default):
     value = int(os.environ.get(name, str(default)))
@@ -34,7 +34,7 @@ class ExperimentController:
     def __init__(self, *, start_step, gamma, output_root):
         self.experiment_id = _identifier("TRON_EXPERIMENT_ID", "reference")
         self.run_id = _identifier("TRON_RUN_ID", "reference-R1")
-        self.budget = _positive_int("TRON_TRAIN_STEPS", 60_000)
+        self.budget = _positive_int("TRON_TRAIN_STEPS", 110_000) # 60000
         self.interval = _positive_int("TRON_EVAL_INTERVAL", 10_000)
         self.checkpoint_episodes = _positive_int("TRON_EVAL_EPISODES", 30)
         self.final_episodes = _positive_int("TRON_FINAL_EVAL_EPISODES", 100)
@@ -46,13 +46,15 @@ class ExperimentController:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.batches_csv = self.output_dir / "evaluation_batches.csv"
         self.episodes_csv = self.output_dir / "evaluation_episodes.csv"
+        self.training_csv = self.output_dir / "training_episodes.csv"
+        self.training_episode = 0
 
         # Never append duplicate results to a previous experiment run
-        if self.batches_csv.exists() or self.episodes_csv.exists():
+        if self.batches_csv.exists() or self.episodes_csv.exists() or self.training_csv.exists():
             raise FileExistsError(
                 f"Evaluation CSV files already exist in {self.output_dir}. Use a new TRON_RUN_ID for a new experiment run"
             )
-        for path, fields in ((self.batches_csv, BATCH_FIELDS), (self.episodes_csv, EPISODE_FIELDS)):
+        for path, fields in ((self.batches_csv, BATCH_FIELDS), (self.episodes_csv, EPISODE_FIELDS), (self.training_csv, TRAINING_FIELDS)):
             with path.open("w", newline="", encoding="utf-8") as stream:
                 csv.DictWriter(stream, fieldnames=fields).writeheader()
 
@@ -91,6 +93,26 @@ class ExperimentController:
 
     def episode_finished(self, *, training_steps, episode_id, length, discounted_return, outcome, truncated):
         if self.phase == "train":
+            #-------- Actually store information for training episodes -------------
+            self.training_episode += 1
+            reported = ("draw" if outcome == "loss" and length >= self.draw_decisions else outcome)
+
+            with self.training_csv.open("a", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=TRAINING_FIELDS)
+                writer.writerow({
+                    "experiment_id": self.experiment_id,
+                    "run_id": self.run_id,
+                    "episode": self.training_episode,
+                    "actual_train_step": training_steps,
+                    "opponent_iq": self.opponent_iq,
+                    "raw_outcome": outcome,
+                    "reported_outcome": reported,
+                    "discounted_extrinsic_return": f"{discounted_return:.8f}",
+                    "length_decisions": length,
+                    "truncated": truncated,
+                })
+                
+            #------------------------------------------------------------------------------------
             if training_steps >= self.budget:
                 self._start_evaluation(self.budget, training_steps)
             elif self.remaining and training_steps >= self.remaining[0]:

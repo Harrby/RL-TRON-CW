@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 import os
 from training_config import SETTINGS
+from evaluation_constants import EPSILON_DECAY, DISABLE_TARGET_REWARD
 
 torch.set_num_threads(1)
 
@@ -107,7 +108,7 @@ class DoubleQNetwork:
         steps_after_warmup = max(
             0, self.environment_steps - self.learning_starts
         )
-        progress = min(steps_after_warmup / 50_000, 1.0)
+        progress = min(steps_after_warmup / EPSILON_DECAY, 1.0)
         return 1.0 - 0.95 * progress
 
     # picks best action available (epsilon greedy)
@@ -247,8 +248,11 @@ class DoubleQNetwork:
             next_potential = future[:, -3] - future[:, -2]
             next_potential = next_potential.masked_fill(terminated, 0.0)
 
-            shaping = discounts * next_potential - potential
-            targets = rewards + discounts * next_q + shaping
+            if DISABLE_TARGET_REWARD:
+                targets = rewards + discounts * next_q 
+            else:
+                shaping = discounts * next_potential - potential
+                targets = rewards + discounts * next_q + shaping
         
         loss = nn.functional.smooth_l1_loss(predicted_q, targets)
 

@@ -77,7 +77,7 @@ def prepare_observations(observation):
     #----------------- Ablation tests to adjust the features --------------
     # [Rays enabled, Local grid enabled, Global grid enabled, scalars & territory enabled]
     enable = [[True,True,True,True], [True,False,False,  False], [True,True,False,  False],[True,True,True, False],[False,True,True, False],[True,False,True, False],[False,True,False, False],[False,False,True, False],
-                                     [True,False,False,  True], [True,True,False,  True],[True,True,True, True],[False,True,True, True],[True,False,True, True],[False,True,False, True],[False,False,True, True]]
+                                        [True,False,False,  True], [True,True,False,  True],[True,True,True, True],[False,True,True, True],[True,False,True, True],[False,True,False, True],[False,False,True, True]]
     mode = enable[EVAL_MODE]
 
     if not mode[0]: # Disable the entries that are "false" in 'enabled' array
