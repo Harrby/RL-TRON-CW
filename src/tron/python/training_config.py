@@ -183,6 +183,13 @@ PROFILES = {
         success_tail=100,
     ),
 
+    "COMBAT": replace(
+        DUEL,
+        fixed_epsilon=0.12,
+        learning_rate_override=5e-5,
+        exploration_weights=(0.80, 0.10, 0.10),
+    ),
+
     "proactive": TrainingSettings(
         fixed_epsilon=None,
         learning_rate_override=1e-4,

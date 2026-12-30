@@ -99,6 +99,9 @@ if __name__ == "__main__":
 
     agent.load(checkpoint_path)
 
+    evaluation_count = 0
+    evaluation_limit = int(os.environ.get("TRON_EVAL_LIMIT", "0"))
+
     if AGENT_TYPE == "double_dqn" and not EVALUATE:
         if SETTINGS.learning_rate_override is not None:
             for group in agent.model.optimiser.param_groups:
@@ -376,6 +379,14 @@ if __name__ == "__main__":
 
                         # The next-round phase is decided after the completed episode
                         code = experiment.phase_code() if experiment else 0
+
+                        if EVALUATE and evaluation_limit > 0:
+                            evaluation_count += 1
+
+                            if evaluation_count >= evaluation_limit:
+                                print("[EVALUATION COMPLETE]", flush=True)
+                                code = 2
+
                         client.sendall(str(code).encode("ascii"))
 
                     else:
