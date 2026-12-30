@@ -90,7 +90,7 @@ class ModularTests(unittest.TestCase):
     def test_runner(self):
         with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {}, clear=True):
             run = ExperimentController(start_step=0, gamma=REF.gamma, output_root=root)
-            self.assertEqual(run.remaining, [1000] + list(range(5000, 110001, 5000)))
+            self.assertEqual(run.remaining, [1000, 5000] + list(range(10000, 110001, 10000)))
             self.assertEqual((run.checkpoint_episodes, run.final_episodes), (30, 100))
             self.assertEqual(json.loads((run.output_dir / "settings.json").read_text())["budget"], 110000)
             for i in range(30):
