@@ -655,255 +655,549 @@ def draw_group(ax, group, metric, compact=False):
 
 
 # ============================================================
-# INDIVIDUAL FIGURES
+# REPORT FIGURES
 # ============================================================
 
-def individual_figures(group_name, group):
+SAVE_FORMATS = ("png",)
+DPI = 350
 
-    directory = OUTPUT / group_name
-
-    for metric, settings in METRICS.items():
-
-        fig, ax = plt.subplots(figsize=(11, 5.8))
-
-        draw_group(ax, group, metric)
-
-        ax.set_title(
-            f"{group['title']}: {settings['title'].lower()}",
-            fontweight="semibold"
-        )
-
-        ax.legend(
-            loc="upper left",
-            bbox_to_anchor=(1.005, 1),
-            frameon=False
-        )
-
-        fig.tight_layout()
-
-        save_figure(
-            fig,
-            directory,
-            settings["filename"]
-        )
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 10,
+    "axes.titlesize": 11,
+    "axes.titleweight": "semibold",
+    "axes.labelsize": 10,
+    "legend.fontsize": 9,
+    "xtick.labelsize": 9,
+    "ytick.labelsize": 9,
+    "savefig.bbox": "tight",
+})
 
 
 # ============================================================
-# THREE-PANEL FIGURES FOR OVERLEAF
+# VALIDATION
 # ============================================================
 
-def combined_figure(group_name, group):
+def validate_report_data():
 
-    directory = OUTPUT / group_name
-
-    with plt.rc_context({
-        "font.size": 12,
-        "axes.titlesize": 14,
-        "axes.labelsize": 12,
-        "legend.fontsize": 12,
-        "xtick.labelsize": 11,
-        "ytick.labelsize": 11,
-    }):
-
-        fig, axes = plt.subplots(
-            1, 3,
-            figsize=(15, 4.6)
-        )
-
-        for ax, metric in zip(axes, METRICS):
-
-            draw_group(
-                ax,
-                group,
-                metric,
-                compact=True
-            )
-
-        handles, labels = (
-            axes[0].get_legend_handles_labels()
-        )
-
-        fig.legend(
-            handles,
-            labels,
-            loc="lower center",
-            bbox_to_anchor=(0.5, 0.005),
-            ncol=len(labels),
-            frameon=False,
-            columnspacing=1.5,
-            handlelength=2.5
-        )
-
-        fig.tight_layout(
-            rect=[0, 0.12, 1, 1],
-            w_pad=1.8
-        )
-
-        save_figure(
-            fig,
-            directory,
-            "combined"
-        )
-
-
-# ============================================================
-# OVERALL FINAL PERFORMANCE
-# ============================================================
-
-def overall_comparison():
-
-    names = [
-        "REF",
-        "DUEL",
-        "DUEL-S1",
-        "DUEL-S2",
-        "DUEL-S4",
-        "DUEL-S2B",
-        "DUEL-CYC",
-        "DUEL-TAC",
-        "DUEL-LR50",
-        "DUEL-LR25",
-        "DUEL-N5",
-        "DUEL-N10",
-        "DUEL-N5-DECAY",
-        "DUEL-N5-COMBO",
-        "REF-N5",
-        "REF-N5-DECAY",
-    ]
-
-    scores = {
-        name: DATA[name].loc[110000, "win_rate"]
-        for name in names
-        if name in DATA
+    expected_runs = {
+        "REF": 3,
+        "DUEL": 3,
+        "DUEL-N5": 2,
     }
 
-    scores = pd.Series(scores).sort_values()
+    for name, expected in expected_runs.items():
 
-    fig, ax = plt.subplots(figsize=(9, 6))
+        actual = RUN_COUNTS.get(name, 0)
 
-    colours = [
-        REFERENCE_COLOUR if name == "REF"
-        else COLOURS[1] if name == "DUEL"
-        else COLOURS[0]
-        for name in scores.index
+        if actual != expected:
+            raise ValueError(
+                f"{name}: expected {expected} runs, "
+                f"but found {actual}."
+            )
+
+    missing = [
+        folder for name, folder in RUNS.items()
+        if name != "DUEL-N5-COMBO" and name not in DATA
     ]
 
-    bars = ax.barh(
-        scores.index,
-        scores.values,
-        color=colours,
-        height=0.65
+    if missing:
+        raise ValueError(
+            "Missing or incomplete experiments:\n"
+            + "\n".join(missing)
+        )
+
+    print("\nArchitecture comparison:")
+
+    for name in ("REF", "DUEL"):
+
+        final = DATA[name].loc[110000]
+
+        print(
+            f"{name}: "
+            f"win={final['win_rate']:.2f}% | "
+            f"return={final['mean_return']:.3f} | "
+            f"length={final['mean_length']:.2f}"
+        )
+
+
+# ============================================================
+# SHARED PLOTTING FUNCTIONS
+# ============================================================
+
+def report_panel(
+    ax,
+    group,
+    metric,
+    title,
+    compact=False,
+    intervention=False
+):
+
+    draw_group(
+        ax,
+        group,
+        metric,
+        compact=True
     )
 
-    ax.bar_label(
-        bars,
-        fmt="%.1f%%",
-        padding=5,
+    ax.set_title(title, loc="left", pad=7)
+
+    ax.set_xlabel("")
+    ax.set_ylabel("")
+
+    ax.set_xlim(-2000, 114000)
+
+    ticks = (
+        [0, 25000, 50000, 75000, 100000]
+        if compact else
+        [0, 20000, 40000, 60000, 80000, 100000, 110000]
+    )
+
+    ax.set_xticks(ticks)
+
+    ax.xaxis.set_major_formatter(
+        FuncFormatter(lambda x, _: f"{x / 1000:g}")
+    )
+
+    if metric == "win_rate":
+
+        ax.set_ylim(
+            -3,
+            max(53, ax.get_ylim()[1])
+        )
+
+        ax.yaxis.set_major_formatter(
+            FuncFormatter(lambda y, _: f"{y:.0f}%")
+        )
+
+        ax.yaxis.set_major_locator(
+            MultipleLocator(10)
+        )
+
+    elif metric == "mean_return":
+
+        lower, upper = ax.get_ylim()
+
+        ax.set_ylim(
+            min(-10, lower),
+            max(0.5, upper)
+        )
+
+    elif metric == "mean_length":
+
+        ax.set_ylim(bottom=0)
+
+    if intervention:
+
+        ax.axvline(
+            70000,
+            color="#666666",
+            linestyle=":",
+            linewidth=1.4,
+            zorder=0
+        )
+
+    ax.grid(
+        True,
+        color="#bbbbbb",
+        alpha=0.35,
+        linewidth=0.6
+    )
+
+    ax.set_axisbelow(True)
+
+    for spine in ax.spines.values():
+        spine.set_linewidth(0.7)
+        spine.set_color("#555555")
+
+
+def shared_legend(legend_ax, source_ax):
+
+    handles, labels = source_ax.get_legend_handles_labels()
+
+    legend_ax.axis("off")
+
+    legend_ax.legend(
+        handles,
+        labels,
+        loc="center",
+        ncol=len(labels),
+        frameon=False,
+        columnspacing=1.2,
+        handlelength=2.3,
+        handletextpad=0.5
+    )
+
+
+def finish_figure(fig, directory, filename="appendix"):
+
+    fig.supxlabel(
+        "Scheduled training decisions (thousands)",
         fontsize=10
     )
 
-    ax.set_title("Final evaluation performance")
-
-    ax.set_xlabel("Win rate (%)")
-
-    ax.set_xlim(
-        0,
-        max(35, scores.max() + 6)
+    save_figure(
+        fig,
+        OUTPUT / directory,
+        filename
     )
 
-    ax.grid(axis="x", alpha=0.23)
-    ax.set_axisbelow(True)
 
-    fig.tight_layout()
+# ============================================================
+# ARCHITECTURE COMPARISON
+# ============================================================
+
+def architecture_runs():
+
+    fig, axes = plt.subplots(
+        1, 2,
+        figsize=(7.2, 2.85),
+        sharey=True,
+        layout="constrained"
+    )
+
+    for ax, name in zip(axes, ("REF", "DUEL")):
+
+        keys = REPEATS[name]
+
+        if len(keys) != 3 or any(k not in DATA for k in keys):
+            raise ValueError(
+                f"Expected three complete {name} runs"
+            )
+
+        x = np.asarray(STEPS) / 1000
+
+        rates = np.array([
+            DATA[k].loc[STEPS, "win_rate"]
+            for k in keys
+        ])
+
+        for i, y in enumerate(
+            [*rates, rates.mean(axis=0)]
+        ):
+
+            mean = i == 3
+
+            colour = "black" if mean else COLOURS[i]
+
+            ax.plot(
+                *smooth_curve(x, y),
+                color=colour,
+                lw=2 if mean else 1.15,
+                ls="--" if mean else "-",
+                label="Mean" if mean else f"Run {i+1}"
+            )
+
+            ax.scatter(
+                x,
+                y,
+                color=colour,
+                s=10,
+                zorder=4
+            )
+
+        ax.set(
+            title=name,
+            xlim=(-2, 113),
+            ylim=(-3, 73),
+            xticks=[0, 25, 50, 75, 110],
+            yticks=[0, 20, 40, 60]
+        )
+
+        ax.grid(alpha=0.2)
+
+    axes[0].set_ylabel("Win rate (%)")
+
+    fig.supxlabel(
+        "Scheduled training decisions (thousands)",
+        fontsize=10
+    )
+
+    axes[0].legend(
+        ncol=2,
+        loc="upper left",
+        frameon=False,
+        fontsize=9
+    )
 
     save_figure(
         fig,
-        OUTPUT,
-        "overall_win_rates"
+        OUTPUT / "01_architecture",
+        "architecture_runs"
     )
 
+def architecture_figures():
+
+    directory = "01_architecture"
+    group = GROUPS[directory]
+
+    # Main report: architecture win rate
+
+    fig = plt.figure(
+        figsize=(7.2, 3.6),
+        layout="constrained"
+    )
+
+    grid = fig.add_gridspec(
+        2, 1,
+        height_ratios=[0.12, 1]
+    )
+
+    legend_ax = fig.add_subplot(grid[0])
+    ax = fig.add_subplot(grid[1])
+
+    report_panel(
+        ax,
+        group,
+        "win_rate",
+        "Evaluation win rate"
+    )
+
+    shared_legend(legend_ax, ax)
+
+    finish_figure(
+        fig,
+        directory,
+        "main_win"
+    )
+
+    # Appendix: return and episode length
+
+    fig = plt.figure(
+        figsize=(7.2, 3.2),
+        layout="constrained"
+    )
+
+    grid = fig.add_gridspec(
+        2, 2,
+        height_ratios=[0.12, 1]
+    )
+
+    legend_ax = fig.add_subplot(grid[0, :])
+
+    left = fig.add_subplot(grid[1, 0])
+    right = fig.add_subplot(grid[1, 1])
+
+    report_panel(
+        left,
+        group,
+        "mean_return",
+        "Mean discounted return",
+        compact=True
+    )
+
+    report_panel(
+        right,
+        group,
+        "mean_length",
+        "Mean episode length (decisions)",
+        compact=True
+    )
+
+    shared_legend(legend_ax, left)
+
+    finish_figure(fig, directory)
+
 
 # ============================================================
-# RESULTS SUMMARY TABLE
+# THREE-METRIC APPENDIX FIGURES
 # ============================================================
 
-def export_summary():
+def three_metric_figure(directory, intervention=False):
 
-    rows = []
+    group = GROUPS[directory]
+
+    fig = plt.figure(
+        figsize=(7.2, 5.8),
+        layout="constrained"
+    )
+
+    grid = fig.add_gridspec(
+        3, 2,
+        height_ratios=[0.12, 1.15, 1]
+    )
+
+    legend_ax = fig.add_subplot(grid[0, :])
+
+    top = fig.add_subplot(grid[1, :])
+    left = fig.add_subplot(grid[2, 0])
+    right = fig.add_subplot(grid[2, 1])
+
+    report_panel(
+        top,
+        group,
+        "win_rate",
+        "Evaluation win rate",
+        intervention=intervention
+    )
+
+    report_panel(
+        left,
+        group,
+        "mean_return",
+        "Mean discounted return",
+        compact=True,
+        intervention=intervention
+    )
+
+    report_panel(
+        right,
+        group,
+        "mean_length",
+        "Mean episode length (decisions)",
+        compact=True,
+        intervention=intervention
+    )
+
+    shared_legend(legend_ax, top)
+
+    finish_figure(fig, directory)
+
+
+# ============================================================
+# LEARNING RATE AND RETURN HORIZON
+# ============================================================
+
+def win_rate_figure(
+    directory,
+    title,
+    intervention=False
+):
+
+    group = GROUPS[directory].copy()
+    group["agents"] = group["agents"].copy()
+
+    # Compare matched five-step configurations only.
+    if directory == "08_reference_nstep":
+        group["agents"].pop("REF", None)
+
+    fig = plt.figure(
+        figsize=(7.2, 3.25),
+        layout="constrained"
+    )
+
+    grid = fig.add_gridspec(
+        2, 1,
+        height_ratios=[0.12, 1]
+    )
+
+    legend_ax = fig.add_subplot(grid[0])
+    ax = fig.add_subplot(grid[1])
+
+    report_panel(
+        ax,
+        group,
+        "win_rate",
+        title,
+        intervention=intervention
+    )
+
+    shared_legend(legend_ax, ax)
+
+    finish_figure(fig, directory)
+
+
+# ============================================================
+# EXPORT TABLE DATA
+# ============================================================
+
+def export_report_data():
+
+    final_rows = []
+    late_rows = []
 
     for name, df in DATA.items():
 
+        if 110000 not in df.index:
+            continue
+
         final = df.loc[110000]
 
-        late = df.loc[70000:110000]
-
-        rows.append({
+        final_rows.append({
             "experiment": name,
-
-            "training_runs": RUN_COUNTS.get(name, 1),
-
-            "final_win_rate": final["win_rate"],
-
-            "final_mean_return": final["mean_return"],
-
-            "final_mean_length": final["mean_length"],
-
-            "late_mean_win_rate": late["win_rate"].mean(),
-
-            "late_std_win_rate": late["win_rate"].std(),
-
-            "peak_win_rate": df["win_rate"].max(),
-
-            "peak_step": df["win_rate"].idxmax(),
+            "runs": RUN_COUNTS.get(name, 1),
+            "win_rate": final["win_rate"],
+            "mean_return": final["mean_return"],
+            "mean_length": final["mean_length"],
         })
 
-    summary = pd.DataFrame(rows)
+        late = {"experiment": name}
 
-    summary = summary.sort_values(
-        "final_win_rate",
-        ascending=False
-    )
+        for step in range(70000, 110001, 10000):
 
-    summary.to_csv(
-        OUTPUT / "experiment_summary.csv",
+            if step in df.index:
+                late[f"{step // 1000}k"] = (
+                    df.loc[step, "win_rate"]
+                )
+
+        late_rows.append(late)
+
+    final_df = pd.DataFrame(final_rows)
+    late_df = pd.DataFrame(late_rows)
+
+    final_df.to_csv(
+        OUTPUT / "appendix_final.csv",
         index=False,
         float_format="%.4f"
     )
 
-    print("\nFINAL RESULTS\n")
-
-    print(
-        summary.round(2).to_string(index=False)
+    late_df.to_csv(
+        OUTPUT / "appendix_late.csv",
+        index=False,
+        float_format="%.4f"
     )
+
+    print("\nFINAL EVALUATION RESULTS\n")
+    print(final_df.round(2).to_string(index=False))
+
+    print("\nLATE TRAINING WIN RATES\n")
+    print(late_df.round(1).to_string(index=False))
 
 
 # ============================================================
-# GENERATE ALL FIGURES
+# GENERATE REPORT FIGURES
 # ============================================================
 
 if __name__ == "__main__":
 
-    for group_name, group in GROUPS.items():
+    validate_report_data()
 
-        names = list(group["agents"])
+    architecture_runs()
 
-        available = [
-            name for name in names
-            if name in DATA
-        ]
+    architecture_figures()
 
-        if names[0] not in DATA or len(available) < 2:
+    three_metric_figure(
+        "02_success_replay"
+    )
 
-            print(f"[SKIPPED] {group_name}")
+    three_metric_figure(
+        "03_exploration",
+        intervention=True
+    )
 
-            continue
+    win_rate_figure(
+        "04_learning_rate",
+        "Fixed learning rates — evaluation win rate"
+    )
 
-        individual_figures(group_name, group)
+    win_rate_figure(
+        "05_nstep",
+        "Return horizon — evaluation win rate"
+    )
 
-        combined_figure(group_name, group)
+    win_rate_figure(
+        "06_decay",
+        "Duelling Double DQN — evaluation win rate",
+        intervention=True
+    )
 
-    overall_comparison()
+    win_rate_figure(
+        "08_reference_nstep",
+        "Double DQN — evaluation win rate",
+        intervention=True
+    )
 
-    export_summary()
+    export_report_data()
 
-    print(f"\nAll figures saved to:\n{OUTPUT}")
+    print(f"\nAll report figures saved to:\n{OUTPUT}")

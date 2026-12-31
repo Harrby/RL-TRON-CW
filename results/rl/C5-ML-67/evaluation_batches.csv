@@ -1,0 +1,7 @@
+experiment_id,run_id,phase,planned_step,actual_train_step,opponent_iq,n_episodes,wins,losses,draws,sum_discounted_return,sum_length_decisions,python_seed
+C5,C5-ML-67,checkpoint,0,0,40,30,0,30,0,-223.40931913,2338,67
+C5,C5-ML-67,checkpoint,1000,1005,40,30,0,30,0,-223.35445651,2340,67
+C5,C5-ML-67,checkpoint,5000,5001,40,30,0,30,0,-213.81828179,2700,67
+C5,C5-ML-67,checkpoint,10000,10011,40,30,0,30,0,-236.99528424,1860,67
+C5,C5-ML-67,checkpoint,20000,20017,40,30,0,30,0,-246.09336462,1560,67
+C5,C5-ML-67,final,30000,30011,40,100,14,86,0,-595.72128190,5666,67

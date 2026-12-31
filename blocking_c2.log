@@ -1,0 +1,1660 @@
+[GAME] build=test_server_g++ preset=block
+[0] Command HUD_CACHE_THRESHOLD unknown.
+[0] 
+[RL] Python ready
+[0] marcel entered the game.
+[0] [RL] Fast training enabled (80 simulation ticks per second)
+[0] Ping charity changed from 0 to 100.
+[0] Timestamp: 2026/12/30 18:14:24
+[0] Creating grid...
+[0] Notepad entered the game.
+[BLOCK SETUP] front_to_wall=1.68761 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:25
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.3571 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:25
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.70484 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:25
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.40626 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:25
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.82403 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:25
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.3592 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:25
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.65907 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:26
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.55295 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:26
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.14142 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:26
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.9978 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:26
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.82724 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:26
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.55507 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:26
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.56005 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:26
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.77782 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:27
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.73723 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:27
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.70311 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:27
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.46342 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:27
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.46951 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:28
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.78672 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:28
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.34434 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:28
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.48032 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:28
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.41581 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:28
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.76837 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:28
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.23325 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:28
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.1572 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:29
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.19892 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:29
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.22751 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:29
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.25016 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:29
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.82533 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:29
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.96505 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:29
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.31979 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:30
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.54332 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:30
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.17949 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel was awarded 10 points for being last active team.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:30
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.67704 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:30
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.10155 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:30
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.91654 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:30
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.05181 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:31
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.62195 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:31
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.62173 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:31
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.12878 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:31
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.5506 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:31
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.22232 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:31
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.46192 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:32
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.78543 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:32
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.423 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:32
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.55278 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:32
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.7267 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[BLOCK ESCAPE] failed to clear
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:32
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.30764 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:32
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.92868 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:32
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.79779 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.22264 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.38589 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.84728 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.21053 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.68317 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.4386 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.23688 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:33
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.74066 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.41626 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.72543 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.74208 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.94871 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.35442 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.43792 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.06363 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:34
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.97716 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:35
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.02647 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:35
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.02399 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:35
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.44711 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:35
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.87529 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:36
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.95739 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:36
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.24195 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:36
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.24974 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:36
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.36041 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:36
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.33831 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:37
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.79152 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:37
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.17617 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:37
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.39542 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:37
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.78087 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:37
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.5976 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:37
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.90099 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] failed to clear
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:38
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.90389 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:38
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.10536 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:38
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.54957 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:38
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.17771 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:38
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.8189 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel committed suicide and lost 4 points.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:38
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.40665 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:38
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.5443 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel was awarded 10 points for being last active team.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:39
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.95484 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:39
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=6.71648 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel was awarded 10 points for being last active team.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Match Winner: AI team
+[0] Overall Winner: AI team after 10 rounds.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:39
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.30533 seal_gap=1
+[0] Resetting scores...
+[0] New Match
+[0] Go (round 1 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel committed suicide and lost 4 points.
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:39
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.88923 seal_gap=1
+[0] Go (round 2 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:40
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.05695 seal_gap=1
+[0] Go (round 3 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:40
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=4.88779 seal_gap=1
+[0] Go (round 4 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:40
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.29576 seal_gap=1
+[0] Go (round 5 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] abandoned
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel committed suicide and lost 4 points.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:40
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=2.49183 seal_gap=1
+[0] Go (round 6 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] block
+[0] marcel was awarded 10 points for winning the round.
+[0] Winner: marcel
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:40
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.05427 seal_gap=1
+[0] Go (round 7 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:40
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=1.23486 seal_gap=1
+[0] Go (round 8 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[BLOCK ESCAPE] sealed
+[BLOCK ESCAPE] failed to clear
+[0] Notepad was awarded 10 points for winning the round.
+[0] Winner: AI team
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:40
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=5.49753 seal_gap=1
+[0] Go (round 9 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] marcel core dumped Notepad for 3 points.
+[0] Notepad lost 2 points since it caused a general protection fault.
+[0] marcel was awarded 10 points for being last active team.
+[0] Winner: marcel
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[0] Deleting objects...
+[0] Deleting grid...
+[0] 
+[0] Timestamp: 2026/12/30 18:14:41
+[0] Creating grid...
+[BLOCK SETUP] front_to_wall=3.79747 seal_gap=1
+[0] Go (round 10 of 10)!
+[0] 3
+[0] 2
+[0] 1
+[0] 0
+[0] Notepad core dumped marcel for 3 points.
+[0] marcel lost 2 points since it caused a general protection fault.
+[RL] Experiment complete. Shutting down.
+[0] Notepad was awarded 10 points for being last active team.
+[0] Winner: AI team
+[0] Notepad left the game.
+[0] marcel left the game.

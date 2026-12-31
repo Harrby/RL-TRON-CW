@@ -1,0 +1,3 @@
+experiment_id,run_id,phase,planned_step,actual_train_step,opponent_iq,n_episodes,wins,losses,draws,sum_discounted_return,sum_length_decisions,python_seed
+C4,C4-ML-67,checkpoint,150000,150017,40,30,0,30,0,-200.43012277,3266,67
+C4,C4-ML-67,final,150134,150135,40,100,50,50,0,-98.45803649,24625,67
